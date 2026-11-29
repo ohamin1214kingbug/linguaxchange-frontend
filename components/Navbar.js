@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useLanguage } from '../lib/i18n/LanguageContext'
 import LanguageSwitcher from './LanguageSwitcher'
 import StreakCalendar from './StreakCalendar'
+import FeatureTips from './FeatureTips'
 import { logout } from '../lib/auth'
 import { detectTimezone, sameTimezone } from '../lib/timezone'
 import GiftReveal from './GiftReveal'
@@ -61,6 +62,7 @@ export default function Navbar() {
   const [user, setUser] = useState(null)
   const [credits, setCredits] = useState(null)
   const [streak, setStreak] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [needsPhone, setNeedsPhone] = useState(false)
   const [profileIncomplete, setProfileIncomplete] = useState(false)
   const [tzMismatch, setTzMismatch] = useState(null)
@@ -99,6 +101,7 @@ export default function Navbar() {
     fetchCredits()
     fetch(`${API}/api/users/${parsedUser.id}`, { headers }).then(r => r.json()).then(d => {
       setStreak(d?.current_streak ?? 0)
+      if (d?.id) setProfile(d)
       // Login only stores id/email/first_name, so the photo never reached
       // the avatar. Take it from the profile and keep the stored copy fresh.
       if (d?.photo_url !== undefined) {
@@ -410,6 +413,7 @@ export default function Navbar() {
         )}
       </div>
     </nav>
+    {user && profile && <FeatureTips profile={profile} />}
     </>
   )
 }
