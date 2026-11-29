@@ -4,15 +4,17 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useLanguage } from '../lib/i18n/LanguageContext'
 
 // "Did you know?" tips for signed-in members (owner, 2026-11-30; version B
-// of the samples): a small card in the corner (a sheet on phones), at most
-// one a day, never in the first minute of a visit, never on the welcome or
-// sign-in pages (the classroom has no Navbar). Features the member hasn't
-// used come first; "Got it" retires a tip for good, "Don't show tips"
-// turns them off. Kept per device in localStorage: no database needed.
-// ponytail: per device, so a second device shows the same tips again;
-// move to the users table if members complain.
+// of the samples): a small card in the corner, a sheet on phones, never on
+// the welcome or sign-in pages (the classroom has no Navbar).
+// Random, and up to 3 a day (owner, 2026-11-30): each one appears at a
+// random moment 1 to 5 minutes into a visit, at least 2 hours after the
+// last, and the tip itself is a random pick, weighted towards features the
+// member hasn't used. "Got it" hides that tip for 14 days, "Don't show
+// tips" turns them off. Kept per device in localStorage: no database.
+// ponytail: per device, so a second device shows its own tips; move to
+// the users table if members complain.
 const TIPS = [
-  { key: 'interests', href: '/profile', show: p => !(p.interests || []).length },
+  { key: 'interests', href: '/profile', show: p => !(p.interests || []).length, weight: 3 },
   { key: 'stamps', event: 'open-streak' },
   { key: 'freeHours', href: '/classes?tab=requests' },
   { key: 'tandem', href: '/people#tandem-partners' },
@@ -21,11 +23,24 @@ const TIPS = [
   { key: 'guides', href: '/resources' },
   { key: 'invite', href: '/dashboard' },
 ]
-const OFF = 'gl-tips-off', SEEN = 'gl-tips-seen', LAST = 'gl-tips-last', VISIT = 'gl-visit-start'
-const FIRST_MINUTE = 60 * 1000
+const OFF = 'gl-tips-off', SEEN = 'gl-tips-seen', LOG = 'gl-tips-log', VISIT = 'gl-visit-start'
+const MAX_PER_DAY = 3
+const MIN_GAP = 2 * 60 * 60 * 1000
+const RETIRE_FOR = 14 * 24 * 60 * 60 * 1000
+const DELAY_MIN = 60 * 1000, DELAY_MAX = 5 * 60 * 1000
 const read = (store, key) => { try { return store.getItem(key) } catch { return null } }
 const write = (store, key, v) => { try { store.setItem(key, v) } catch {} }
+const json = (store, key, fallback) => { try { return JSON.parse(read(store, key)) ?? fallback } catch { return fallback } }
 const today = () => new Date().toISOString().slice(0, 10)
+// { tipKey: retired until (ms) }; the first version stored a plain list.
+const retired = () => {
+  const seen = json(localStorage, SEEN, {})
+  return Array.isArray(seen) ? Object.fromEntries(seen.map(k => [k, Date.now() + RETIRE_FOR])) : seen
+}
+const pick = list => {
+  let r = Math.random() * list.reduce((n, x) => n + (x.weight || 1), 0)
+  return list.find(x => (r -= x.weight || 1) < 0) || list[0]
+}
 
 export default function FeatureTips({ profile }) {
   const { t } = useLanguage()
@@ -40,26 +55,35 @@ export default function FeatureTips({ profile }) {
   const auth = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` })
 
   useEffect(() => {
-    if (!profile || /^\/(welcome|auth)/.test(pathname || '')) return
-    if (read(localStorage, OFF) === '1' || read(localStorage, LAST) === today()) return
+    if (tip || !profile || /^\/(welcome|auth)/.test(pathname || '')) return
+    if (read(localStorage, OFF) === '1') return
+    const log = json(localStorage, LOG, {})
+    const count = log.day === today() ? log.count || 0 : 0
+    if (count >= MAX_PER_DAY) return
     if (!read(sessionStorage, VISIT)) write(sessionStorage, VISIT, String(Date.now()))
-    const seen = JSON.parse(read(localStorage, SEEN) || '[]')
-    const next = TIPS.find(x => !seen.includes(x.key) && (!x.show || x.show(profile)))
-    if (!next) return
-    const wait = Math.max(0, FIRST_MINUTE - (Date.now() - Number(read(sessionStorage, VISIT))))
+    const off = retired()
+    const options = TIPS.filter(x => !(off[x.key] > Date.now()) && (!x.show || x.show(profile)))
+    if (!options.length) return
+    // A random moment 1-5 minutes into the visit, and never within 2 hours
+    // of the last tip.
+    const target = Math.max(Number(read(sessionStorage, VISIT)) + DELAY_MIN + Math.random() * (DELAY_MAX - DELAY_MIN), (log.lastAt || 0) + MIN_GAP)
     const timer = setTimeout(async () => {
-      write(localStorage, LAST, today())
+      const latest = json(localStorage, LOG, {})
+      const n = latest.day === today() ? latest.count || 0 : 0
+      if (n >= MAX_PER_DAY || Date.now() - (latest.lastAt || 0) < MIN_GAP) return // another tab showed one
+      write(localStorage, LOG, JSON.stringify({ day: today(), count: n + 1, lastAt: Date.now() }))
+      // The lucky roll is the server's and once a day, so more tips don't
+      // mean more bananas (backend utils/luckyTip.js).
       const roll = await fetch('/api/users/me/tip-roll', { method: 'POST', headers: auth() }).then(r => r.json()).catch(() => null)
       if (roll?.lucky) setLucky(true)
-      setTip(next)
-    }, wait)
+      setTip(pick(options))
+    }, Math.max(0, target - Date.now()))
     return () => clearTimeout(timer)
-  }, [profile, pathname])
+  }, [profile, pathname, tip])
 
   if (!tip) return null
   const retire = () => {
-    const seen = JSON.parse(read(localStorage, SEEN) || '[]')
-    write(localStorage, SEEN, JSON.stringify([...new Set([...seen, tip.key])]))
+    write(localStorage, SEEN, JSON.stringify({ ...retired(), [tip.key]: Date.now() + RETIRE_FOR }))
     setTip(null)
   }
   const showMe = () => {
