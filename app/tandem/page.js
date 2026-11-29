@@ -151,38 +151,47 @@ function Partners({ t, lang, router }) {
 
   return (
     <>
-      <ol className="grid sm:grid-cols-3 gap-2.5">
-        {[1, 2, 3].map(n => (
-          <li key={n} className="bg-white border-2 border-navy rounded-xl p-3">
-            <p className="flex items-center gap-2 font-bold text-navy text-sm">
-              <span className="w-6 h-6 shrink-0 rounded-full bg-navy text-white text-xs flex items-center justify-center">{n}</span>{t(`tandem.step${n}`)}
-            </p>
-            <p className="hidden sm:block text-navy/75 text-xs mt-1.5 leading-relaxed">{t(`tandem.step${n}Note`)}</p>
-          </li>
-        ))}
-      </ol>
-
-      <section className={CARD}>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="font-bold text-navy">{t('tandem.switchLabel')}</p>
-            <p className="text-sm mt-0.5">
-              {data.open
-                ? <><span className="font-bold text-brand-teal-dark">✅ {t('tandem.onState')}</span> <span className="text-navy/75">{t('tandem.onNote', { lang: lang(data.teach_language) })}</span></>
-                : <span className="text-navy/75">{t('tandem.offNote')}</span>}
-            </p>
-          </div>
-          <SwitchButton checked={data.open} onClick={toggle} disabled={busy} label={t('tandem.switchLabel')}/>
-        </div>
-        {data.has_languages && (
-          <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t-2 border-dashed border-navy/10 text-sm text-navy">
-            <span className="text-navy/65">{t('tandem.matchingOn')}</span>
-            <span className="border-2 border-navy rounded-full px-2.5 py-0.5 text-xs font-bold">{t('tandem.youTeach')} {lang(data.teach_language)}</span>
-            <span className="border-2 border-navy rounded-full px-2.5 py-0.5 text-xs font-bold">{t('tandem.youLearn')} {myLearn.map(lang).join(', ')}</span>
-            <Link href="/profile" className="text-xs font-bold underline">{t('tandem.change')}</Link>
-          </div>
-        )}
-      </section>
+      {/* The 3 steps follow the member (owner, 2026-11-29): done steps get
+          a ✓, the current one is highlighted, later ones are faded. They
+          replace the explainer boxes and the separate switch card. */}
+      {(() => {
+        const partner = partners[0]
+        const current = !data.open ? 1 : partner ? 3 : 2
+        const Step = ({ n, title, sub }) => {
+          const state = n < current ? 'done' : n === current ? 'now' : 'next'
+          return (
+            <li className={`flex-1 flex gap-3 items-start p-3.5 border-b-2 sm:border-b-0 sm:border-r-2 last:border-0 border-navy/10 ${state === 'now' ? 'bg-[#fff8e0]' : ''} ${state === 'next' ? 'opacity-55' : ''}`}>
+              <span className={`w-8 h-8 shrink-0 rounded-full border-2 border-navy flex items-center justify-center font-extrabold text-sm ${state === 'done' ? 'bg-brand-green text-white' : state === 'now' ? 'bg-navy text-white' : 'bg-white text-navy'}`} aria-hidden="true">{state === 'done' ? '✓' : n}</span>
+              <div className="min-w-0">
+                <div className="font-bold text-navy flex items-center gap-2 flex-wrap">{title}</div>
+                <div className="text-navy/65 text-sm mt-0.5">{sub}</div>
+              </div>
+            </li>
+          )
+        }
+        return (
+          <section>
+            <ol className="flex flex-col sm:flex-row bg-white border-2 border-navy rounded-2xl shadow-[4px_4px_0_var(--color-navy)] overflow-hidden">
+              <Step n={1}
+                title={<>{data.open ? t('tandem.visibleTitle') : t('tandem.step1')} <SwitchButton checked={data.open} onClick={toggle} disabled={busy} label={t('tandem.switchLabel')}/></>}
+                sub={data.open ? t('tandem.onNote', { lang: lang(data.teach_language) }) : t('tandem.offNote')} />
+              <Step n={2}
+                title={partner ? t('tandem.saidYes', { name: partner.other.first_name }) : t('tandem.step2')}
+                sub={waiting.length ? t('tandem.waitingFor', { name: waiting[0].other.first_name }) : data.matches?.length ? t('tandem.stepHelloPick') : t('tandem.stepHelloWait')} />
+              <Step n={3}
+                title={partner ? t('tandem.agreeWith', { name: partner.other.first_name }) : t('tandem.step3')}
+                sub={partner
+                  ? <Link href={`/tandem/${partner.id}`} className="font-bold underline">{partner.agreed_time && new Date(partner.agreed_time) > new Date() ? t('tandem.callAt', { time: when(partner.agreed_time) }) : t('tandem.openChat')} →</Link>
+                  : t('tandem.step3Short')} />
+            </ol>
+            {data.has_languages && (
+              <p className="text-navy/65 text-sm mt-2 px-1">
+                {t('tandem.youTeach')} {lang(data.teach_language)} · {t('tandem.youLearn')} {myLearn.map(lang).join(', ')} · <Link href="/profile" className="underline">{t('tandem.change')}</Link>
+              </p>
+            )}
+          </section>
+        )
+      })()}
       {error && <p className="text-brand-red text-sm font-bold">{t(error)}</p>}
 
       {incoming.length > 0 && (
@@ -242,7 +251,9 @@ function Partners({ t, lang, router }) {
             page only shows who teaches what you learn (owner, 2026-11-29). */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="font-display font-extrabold text-xl text-navy">🔎 {t('tandem.matches')}</h2>
-          <Link href="/people#tandem-partners" className={PRIMARY}>🌍 {t('tandem.findPartner')} →</Link>
+          {!(data.has_languages && data.open && data.matches.length === 0) && (
+            <Link href="/people#tandem-partners" className={PRIMARY}>🌍 {t('tandem.seeAllLooking')} →</Link>
+          )}
         </div>
         {!data.has_languages ? (
           <div className={EMPTY}>{t('tandem.needLanguages')} <Link href="/profile" className="font-bold underline">{t('tandem.setLanguages')} →</Link></div>
@@ -253,8 +264,8 @@ function Partners({ t, lang, router }) {
             <b className="block mb-0.5">{t('tandem.nobodyTitle', { lang: myLearn.map(lang).join(' / ') })}</b>
             {t('tandem.nobodyNote', { n: data.open_count })}
             <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/people#tandem-partners" className={PRIMARY}>🌍 {t('tandem.seeAllLooking')} →</Link>
               <button onClick={invite} className={BUTTON}>📨 {copied ? t('tandem.inviteCopied') : t('tandem.invite')}</button>
-              <Link href="/people#tandem-partners" className={BUTTON}>🌍 {t('tandem.seeAllLooking')}</Link>
             </div>
           </div>
         ) : data.matches.map(m => (
@@ -294,10 +305,6 @@ function Partners({ t, lang, router }) {
             )}
           </div>
         ))}
-        <div className="flex gap-x-5 gap-y-1.5 flex-wrap text-xs text-navy/75">
-          <span><span className="font-bold border-2 border-navy rounded-full px-2 mr-1 bg-brand-green/40">⇄ {t('tandem.perfect')}</span>{t('tandem.perfectNote')}</span>
-          <span><span className="font-bold border-2 border-navy rounded-full px-2 mr-1 bg-white">{t('tandem.oneWay')}</span>{t('tandem.oneWayNote')}</span>
-        </div>
       </section>
     </>
   )
