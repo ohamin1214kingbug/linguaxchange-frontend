@@ -44,6 +44,15 @@ export default function TandemByLanguage() {
       .catch(() => {})
   }, [])
 
+  // Arriving from Tandem's "Find a partner" (/people#tandem-partners): the
+  // section only exists once the list has loaded, after the browser's own
+  // jump to the anchor, so scroll to it here.
+  useEffect(() => {
+    if (data && window.location.hash === '#tandem-partners') {
+      document.getElementById('tandem-partners')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [data])
+
   if (!data) return null
   const langs = languageOptions(t)
   const name = c => { const l = langs.find(x => x.code === c); return l ? `${l.flag} ${l.name}` : c }
@@ -79,7 +88,7 @@ export default function TandemByLanguage() {
   }
 
   return (
-    <section className="mt-10">
+    <section id="tandem-partners" className="mt-10 scroll-mt-24">
       <h2 className="font-display font-extrabold text-xl text-navy">🤝 {t('people.tandemTitle')}</h2>
       <p className="text-navy/65 text-sm mt-1">{t('people.tandemSub')}</p>
       <div className="flex flex-wrap gap-2 mt-3">
