@@ -32,6 +32,12 @@ export default function FeatureTips({ profile }) {
   const pathname = usePathname()
   const router = useRouter()
   const [tip, setTip] = useState(null)
+  // Lucky tip (owner, 2026-11-30): the server rolls once a day whether this
+  // tip carries a free banana (backend utils/luckyTip.js); null, true, 'claimed'.
+  const [lucky, setLucky] = useState(null)
+  const [claiming, setClaiming] = useState(false)
+  const [claimError, setClaimError] = useState('')
+  const auth = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` })
 
   useEffect(() => {
     if (!profile || /^\/(welcome|auth)/.test(pathname || '')) return
@@ -41,8 +47,10 @@ export default function FeatureTips({ profile }) {
     const next = TIPS.find(x => !seen.includes(x.key) && (!x.show || x.show(profile)))
     if (!next) return
     const wait = Math.max(0, FIRST_MINUTE - (Date.now() - Number(read(sessionStorage, VISIT))))
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       write(localStorage, LAST, today())
+      const roll = await fetch('/api/users/me/tip-roll', { method: 'POST', headers: auth() }).then(r => r.json()).catch(() => null)
+      if (roll?.lucky) setLucky(true)
       setTip(next)
     }, wait)
     return () => clearTimeout(timer)
@@ -60,6 +68,33 @@ export default function FeatureTips({ profile }) {
     else router.push(tip.href)
   }
   const stop = () => { write(localStorage, OFF, '1'); setTip(null) }
+  const claim = async () => {
+    setClaiming(true); setClaimError('')
+    const res = await fetch('/api/users/me/lucky-claim', { method: 'POST', headers: auth() }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    if (res?.ok) { setLucky('claimed'); window.dispatchEvent(new Event('credits-changed')) }
+    else setClaimError(d.error || 'tips.claimFailed')
+    setClaiming(false)
+  }
+
+  if (lucky) return (
+    <aside role="dialog" aria-label={t('tips.luckyLabel')}
+      className={`fixed z-40 bottom-0 inset-x-0 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80 border-t-2 sm:border-2 border-navy rounded-t-2xl sm:rounded-2xl sm:shadow-[4px_4px_0_var(--color-navy)] p-4 text-navy ${lucky === 'claimed' ? 'bg-white' : 'bg-[#ffd23f]'}`}>
+      <button type="button" onClick={() => { setTip(null); setLucky(null) }} aria-label={t('tips.close')} className="absolute top-2 right-3 text-lg text-navy/50 hover:text-navy">✕</button>
+      {lucky === 'claimed' ? (<>
+        <p className="font-display font-extrabold text-lg leading-tight">{t('tips.claimed')}</p>
+        <p className="text-navy/70 text-sm mt-1">{t('tips.claimedBody')}</p>
+        <button type="button" onClick={() => { setTip(null); setLucky(null); router.push('/classes') }} className="mt-3 bg-white border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold">🔎 {t('tips.findClass')}</button>
+      </>) : (<>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-navy/70">🍀 {t('tips.luckyLabel')}</p>
+        <p className="font-display font-extrabold text-lg leading-tight mt-1 pr-6">{t('tips.luckyTitle')}</p>
+        <p className="text-sm mt-1">{t('tips.luckyBody')}</p>
+        {claimError && <p className="text-brand-red text-sm font-bold mt-2">{t(claimError)}</p>}
+        <button type="button" onClick={claim} disabled={claiming} className="mt-3 bg-brand-red text-white border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold disabled:opacity-50">🎁 {t('tips.claim')}</button>
+        <p className="text-[11px] text-navy/70 mt-2">{t('tips.luckyNote')}</p>
+      </>)}
+    </aside>
+  )
 
   return (
     <aside role="dialog" aria-label={t('tips.didYouKnow')}
