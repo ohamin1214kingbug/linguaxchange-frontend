@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useLanguage } from '../lib/i18n/LanguageContext'
 import { isSameDay, startOfDay, buildCalendarGrid } from '../lib/calendarGrid'
 import { asUtcDate } from '../lib/timezone'
-import { hasFinished } from '../lib/classSchedule'
 import { getLocale } from '../lib/i18n/locale'
 
 const API = ''
@@ -32,34 +31,15 @@ export default function StreakCalendar({ userId, streakCount }) {
     if (loaded || loading) return
     setLoading(true)
     try {
-      const token = localStorage.getItem('token')
-      const headers = { Authorization: `Bearer ${token}` }
-      const [enrollments, classes] = await Promise.all([
-        fetch(`${API}/api/enrollments`, { headers }).then(r => r.json()).catch(() => []),
-        fetch(`${API}/api/classes?teacher_id=${userId}`).then(r => r.json()).catch(() => [])
-      ])
-
-      // Attended: exactly what triggers the streak credit
-      // (attended === true, set by POST /enrollments/:id/confirm).
-      //
-      // Taught: NOT classes.status === 'completed' — that flag needs a
-      // separate admin action (routes/admin.js POST /classes/:id/complete)
-      // that real usage almost never triggers, and the public list endpoint
-      // this fetches from only ever returns status='approved' classes
-      // anyway, so that condition could never match here regardless. Uses
-      // the same "session has actually finished" rule /history already
-      // shows as "taught" instead, so this calendar agrees with what the
-      // teacher already sees marked Ended elsewhere in the app.
-      const attended = (Array.isArray(enrollments) ? enrollments : [])
-        .filter(e => e.attended && e.class_sessions?.session_date)
-        .map(e => asUtcDate(e.class_sessions.session_date))
-
-      const taught = (Array.isArray(classes) ? classes : [])
-        .flatMap(c => (c.class_sessions || [])
-          .filter(s => s.status !== 'cancelled' && hasFinished(s.session_date, c.duration_minutes))
-          .map(s => asUtcDate(s.session_date)))
-
-      setActivityDates([...attended, ...taught])
+      // The same days the streak number is computed from (backend
+      // GET /api/users/me/streak, utils/streak.js), so the two can't
+      // disagree: classes taught with at least one student, and classes
+      // attended, that have ended (owner, 2026-11-30). Before, this
+      // coloured any ended class, even one nobody booked.
+      const res = await fetch(`${API}/api/users/me/streak`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+      const data = res.ok ? await res.json() : { days: [] }
+      const dates = (data.days || []).map(d => asUtcDate(d.date))
+      setActivityDates(dates)
       setLoaded(true)
     } catch (e) {
       // Quiet failure: worst case the calendar shows no dots, streak count
