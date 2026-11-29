@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useLanguage } from '../lib/i18n/LanguageContext'
 import { isSameDay, startOfDay, buildCalendarGrid } from '../lib/calendarGrid'
@@ -48,6 +48,12 @@ export default function StreakCalendar({ userId, streakCount }) {
     } catch {}
   }
   const toggle = () => { setOpen(o => !o); if (!open) load() }
+  // The stamp-card tip's "Show me" opens this popup (components/FeatureTips.js).
+  useEffect(() => {
+    const show = () => { setOpen(true); load() }
+    window.addEventListener('open-streak', show)
+    return () => window.removeEventListener('open-streak', show)
+  })
 
   const days = (data?.days || []).map(d => ({ ...d, at: asUtcDate(d.date) }))
   const today = startOfDay(now)
