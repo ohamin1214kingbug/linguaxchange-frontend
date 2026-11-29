@@ -238,7 +238,12 @@ function Partners({ t, lang, router }) {
       )}
 
       <section className="space-y-3">
-        <h2 className="font-display font-extrabold text-xl text-navy">🔎 {t('tandem.matches')}</h2>
+        {/* People lists everyone who is looking, in every language; this
+            page only shows who teaches what you learn (owner, 2026-11-29). */}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="font-display font-extrabold text-xl text-navy">🔎 {t('tandem.matches')}</h2>
+          <Link href="/people#tandem-partners" className={PRIMARY}>🌍 {t('tandem.findPartner')} →</Link>
+        </div>
         {!data.has_languages ? (
           <div className={EMPTY}>{t('tandem.needLanguages')} <Link href="/profile" className="font-bold underline">{t('tandem.setLanguages')} →</Link></div>
         ) : !data.open ? (
@@ -247,8 +252,9 @@ function Partners({ t, lang, router }) {
           <div className={EMPTY}>
             <b className="block mb-0.5">{t('tandem.nobodyTitle', { lang: myLearn.map(lang).join(' / ') })}</b>
             {t('tandem.nobodyNote', { n: data.open_count })}
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button onClick={invite} className={BUTTON}>📨 {copied ? t('tandem.inviteCopied') : t('tandem.invite')}</button>
+              <Link href="/people#tandem-partners" className={BUTTON}>🌍 {t('tandem.seeAllLooking')}</Link>
             </div>
           </div>
         ) : data.matches.map(m => (
