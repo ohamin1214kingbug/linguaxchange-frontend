@@ -275,7 +275,9 @@ export default function Navbar() {
 
         {user && (
           <>
-            {!!streak && <StreakCalendar userId={user.id} streakCount={streak} />}
+            {/* Shown at 0 too ("Start a streak"), so everyone can reach the
+                stamp card (owner, 2026-11-30). */}
+            {streak !== null && <StreakCalendar userId={user.id} streakCount={streak} />}
             {credits !== null && (
               <div className="relative">
                 {/* Low state mirrors LOW_CREDIT_THRESHOLD in the backend's
