@@ -26,7 +26,7 @@ const TIPS = [
   { key: 'groups', href: '/tandem?tab=groups' },
   { key: 'alerts', href: '/classes' },
   { key: 'feedback', href: '/history' },
-  { key: 'saved', href: '/saved-teachers' },
+  { key: 'saved', href: '/people?tab=saved' },
   { key: 'university', href: '/settings?tab=university', show: p => !p.university_verified_at },
   { key: 'decks', href: '/resources?tab=teachers', show: p => Boolean(p.teach_language) },
   { key: 'timezone', href: '/settings' },

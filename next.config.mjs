@@ -88,6 +88,12 @@ const nextConfig = {
     ]
   },
 
+  // The Saved teachers page became a tab on People (2026-12-01). Old links,
+  // bookmarks and tips land on that tab instead of a 404.
+  async redirects() {
+    return [{ source: '/saved-teachers', destination: '/people?tab=saved', permanent: true }]
+  },
+
   async rewrites() {
     return [
       {

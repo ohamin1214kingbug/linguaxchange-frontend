@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useLanguage } from '../lib/i18n/LanguageContext'
 import { languageOptions, levelLabel } from '../lib/languages'
 import { userCode } from '../lib/userCode'
-import { setTandemOpen } from './TandemSwitch'
+import { SwitchButton, setTandemOpen } from './TandemSwitch'
 import { InterestChips } from './Interests'
 
 // People page: members who switched on "Find me a partner", by the language
@@ -12,7 +12,7 @@ import { InterestChips } from './Interests'
 // hello is the Tandem hello, so the chat is the same temporary one. Any
 // signed-in member sees the list; saying hello also lists them, because the
 // backend only accepts a hello from someone who is listed too.
-const CARD = 'bg-white rounded-2xl border-2 border-navy shadow-[4px_4px_0_var(--color-navy)] p-4'
+const CARD = 'bg-cream rounded-2xl border-2 border-navy p-4'
 const PRIMARY = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-white bg-brand-red hover:bg-brand-red-dark transition-colors disabled:opacity-40'
 const BUTTON = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-navy bg-white hover:bg-cream transition-colors disabled:opacity-40'
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` })
@@ -80,16 +80,16 @@ export default function TandemByLanguage() {
     const me = JSON.parse(localStorage.getItem('user') || 'null')
     try { await navigator.clipboard.writeText(`${t('tandem.inviteText')} https://gongbuleng.com/?invite=${userCode(me?.id)}`); setCopied(true) } catch {}
   }
-  const switchOn = async () => {
+  const switchTo = async open => {
     setBusy(true); setError('')
-    const r = await setTandemOpen(true)
-    if (r.ok) setData(d => ({ ...d, open: true })); else setError(r.error)
+    const r = await setTandemOpen(open)
+    if (r.ok) setData(d => ({ ...d, open })); else setError(r.error)
     setBusy(false)
   }
 
   return (
-    <section id="tandem-partners" className="mt-10 scroll-mt-24">
-      <h2 className="font-display font-extrabold text-xl text-navy">🤝 {t('people.tandemTitle')}</h2>
+    <section id="tandem-partners" className="bg-white rounded-3xl border-2 border-navy shadow-[6px_6px_0_var(--color-brand-red)] p-4 md:p-6 scroll-mt-24">
+      <h2 className="font-display font-extrabold text-2xl text-navy">🤝 {t('people.tandemTitle')}</h2>
       <p className="text-navy/65 text-sm mt-1">{t('people.tandemSub')}</p>
       <div className="flex flex-wrap gap-2 mt-3">
         {langs.map(l => {
@@ -111,7 +111,7 @@ export default function TandemByLanguage() {
           <p className="mt-1">{t('people.nobodyBody')}</p>
           <div className="flex flex-wrap gap-2 mt-3">
             <button onClick={invite} className={BUTTON}>📨 {copied ? t('tandem.inviteCopied') : t('tandem.invite')}</button>
-            {!data.open && <button onClick={switchOn} disabled={busy} className={BUTTON}>🔔 {t('people.findMe')}</button>}
+            {!data.open && <button onClick={() => switchTo(true)} disabled={busy} className={BUTTON}>🔔 {t('people.findMe')}</button>}
           </div>
         </div>
       )}
@@ -160,6 +160,10 @@ export default function TandemByLanguage() {
             )}
           </div>
         ))}
+      </div>
+      <div className="flex items-center justify-between gap-3 bg-[#d5f5f1] border-2 border-navy rounded-2xl px-4 py-2.5 mt-4">
+        <span className="text-sm font-bold text-navy">🔔 {t('people.findMe')}</span>
+        <SwitchButton checked={Boolean(data.open)} onClick={() => switchTo(!data.open)} disabled={busy} label={t('people.findMe')} />
       </div>
       <p className="text-navy/65 text-xs mt-3">👋 {t('people.chatNote')}</p>
     </section>

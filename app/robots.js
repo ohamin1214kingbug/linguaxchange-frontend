@@ -13,7 +13,6 @@ export default function robots() {
         '/dashboard',
         '/profile',
         '/history',
-        '/saved-teachers',
         '/auth/',
         '/classroom/',
         '/teachers/',
