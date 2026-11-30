@@ -6,8 +6,8 @@ import { useLanguage } from '../lib/i18n/LanguageContext'
 // "Did you know?" tips for signed-in members (owner, 2026-11-30; version B
 // of the samples): a small card in the corner, a sheet on phones, never on
 // the welcome or sign-in pages (the classroom has no Navbar).
-// Random, and up to 3 a day (owner, 2026-11-30): each one appears at a
-// random moment 1 to 5 minutes into a visit, at least 2 hours after the
+// Random, and up to 5 a day (owner, 2026-11-30): each one appears at a
+// random moment 1 to 5 minutes into a visit, at least 30 minutes after the
 // last, and the tip itself is a random pick, weighted towards features the
 // member hasn't used. "Got it" hides that tip for 14 days, "Don't show
 // tips" turns them off. Kept per device in localStorage: no database.
@@ -22,10 +22,18 @@ const TIPS = [
   { key: 'writing', href: '/classes?tab=assignments' },
   { key: 'guides', href: '/resources' },
   { key: 'invite', href: '/dashboard' },
+  { key: 'chat', href: '/dashboard' },
+  { key: 'groups', href: '/tandem?tab=groups' },
+  { key: 'alerts', href: '/classes' },
+  { key: 'feedback', href: '/history' },
+  { key: 'saved', href: '/saved-teachers' },
+  { key: 'university', href: '/settings?tab=university', show: p => !p.university_verified_at },
+  { key: 'decks', href: '/resources?tab=teachers', show: p => Boolean(p.teach_language) },
+  { key: 'timezone', href: '/settings' },
 ]
 const OFF = 'gl-tips-off', SEEN = 'gl-tips-seen', LOG = 'gl-tips-log', VISIT = 'gl-visit-start'
-const MAX_PER_DAY = 3
-const MIN_GAP = 2 * 60 * 60 * 1000
+const MAX_PER_DAY = 5
+const MIN_GAP = 30 * 60 * 1000
 const RETIRE_FOR = 14 * 24 * 60 * 60 * 1000
 const DELAY_MIN = 60 * 1000, DELAY_MAX = 5 * 60 * 1000
 const read = (store, key) => { try { return store.getItem(key) } catch { return null } }
@@ -64,8 +72,8 @@ export default function FeatureTips({ profile }) {
     const off = retired()
     const options = TIPS.filter(x => !(off[x.key] > Date.now()) && (!x.show || x.show(profile)))
     if (!options.length) return
-    // A random moment 1-5 minutes into the visit, and never within 2 hours
-    // of the last tip.
+    // A random moment 1-5 minutes into the visit, and never within 30
+    // minutes of the last tip.
     const target = Math.max(Number(read(sessionStorage, VISIT)) + DELAY_MIN + Math.random() * (DELAY_MAX - DELAY_MIN), (log.lastAt || 0) + MIN_GAP)
     const timer = setTimeout(async () => {
       const latest = json(localStorage, LOG, {})
