@@ -36,10 +36,13 @@ const MAX_PER_DAY = 5
 const MIN_GAP = 30 * 60 * 1000
 const RETIRE_FOR = 14 * 24 * 60 * 60 * 1000
 const DELAY_MIN = 60 * 1000, DELAY_MAX = 5 * 60 * 1000
+const FIRST_OF_DAY_DELAY = 2000
 const read = (store, key) => { try { return store.getItem(key) } catch { return null } }
 const write = (store, key, v) => { try { store.setItem(key, v) } catch {} }
 const json = (store, key, fallback) => { try { return JSON.parse(read(store, key)) ?? fallback } catch { return fallback } }
-const today = () => new Date().toISOString().slice(0, 10)
+// The member's own calendar day (en-CA formats it YYYY-MM-DD): "first visit
+// of the day" starts at their midnight, not at UTC's.
+const today = () => new Date().toLocaleDateString('en-CA')
 // { tipKey: retired until (ms) }; the first version stored a plain list.
 const retired = () => {
   const seen = json(localStorage, SEEN, {})
@@ -70,15 +73,24 @@ export default function FeatureTips({ profile }) {
     if (count >= MAX_PER_DAY) return
     if (!read(sessionStorage, VISIT)) write(sessionStorage, VISIT, String(Date.now()))
     const off = retired()
-    const options = TIPS.filter(x => !(off[x.key] > Date.now()) && (!x.show || x.show(profile)))
+    const fits = TIPS.filter(x => !x.show || x.show(profile))
+    const fresh = fits.filter(x => !(off[x.key] > Date.now()))
+    // The first tip of the day always shows (owner, 2026-11-30), a moment
+    // after the page loads; if every tip was retired with "Got it", any tip
+    // will do. The rest of the day stays random: 1-5 minutes into the
+    // visit, never within 30 minutes of the last tip.
+    const first = count === 0
+    const options = fresh.length ? fresh : first ? fits : []
     if (!options.length) return
-    // A random moment 1-5 minutes into the visit, and never within 30
-    // minutes of the last tip.
-    const target = Math.max(Number(read(sessionStorage, VISIT)) + DELAY_MIN + Math.random() * (DELAY_MAX - DELAY_MIN), (log.lastAt || 0) + MIN_GAP)
+    const target = first
+      ? Date.now() + FIRST_OF_DAY_DELAY
+      : Math.max(Number(read(sessionStorage, VISIT)) + DELAY_MIN + Math.random() * (DELAY_MAX - DELAY_MIN), (log.lastAt || 0) + MIN_GAP)
     const timer = setTimeout(async () => {
       const latest = json(localStorage, LOG, {})
       const n = latest.day === today() ? latest.count || 0 : 0
-      if (n >= MAX_PER_DAY || Date.now() - (latest.lastAt || 0) < MIN_GAP) return // another tab showed one
+      // Another tab may have shown one meanwhile. The first of the day skips
+      // the gap: last night's tip at 23:50 mustn't block today's at 00:05.
+      if (n >= MAX_PER_DAY || (n > 0 && Date.now() - (latest.lastAt || 0) < MIN_GAP)) return
       write(localStorage, LOG, JSON.stringify({ day: today(), count: n + 1, lastAt: Date.now() }))
       // The lucky roll is the server's and once a day, so more tips don't
       // mean more bananas (backend utils/luckyTip.js).
