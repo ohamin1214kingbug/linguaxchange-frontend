@@ -171,6 +171,9 @@ function Block({ block, guideKey, L }) {
 }
 
 export default function GuideBody({ guide }) {
+  // keep-all stops Korean words breaking mid-word, but Japanese and Chinese
+  // have no spaces, so it would stop their lines wrapping at all.
+  const keepWords = /^(ja|zh)-/.test(guide.key || '') ? '' : '[word-break:keep-all]'
   const L = guideLabels(guide.meta.ui)
   const [active, setActive] = useState(guide.sections[0]?.id)
 
@@ -200,7 +203,7 @@ export default function GuideBody({ guide }) {
 
       <div className="space-y-8 mt-4">
         {guide.sections.map((s, i) => (
-          <section key={s.id} id={s.id} className="scroll-mt-16 [word-break:keep-all] bg-cream border-[3px] border-navy rounded-3xl overflow-hidden shadow-[0_6px_0_#1a1a2e]">
+          <section key={s.id} id={s.id} className={`scroll-mt-16 ${keepWords} bg-cream border-[3px] border-navy rounded-3xl overflow-hidden shadow-[0_6px_0_#1a1a2e]`}>
             <div className={`${BANDS[i % BANDS.length].band} flex items-end gap-4 px-5 md:px-6 pt-5 pb-4 border-b-[3px] border-navy`}>
               <span className="font-display font-extrabold text-6xl md:text-7xl leading-[0.75]">{String(i + 1).padStart(2, '0')}</span>
               <div className="min-w-0">
