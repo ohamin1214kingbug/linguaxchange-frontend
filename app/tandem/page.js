@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Navbar from '../../components/Navbar'
 import { SwitchButton, setTandemOpen } from '../../components/TandemSwitch'
 import { useLanguage } from '../../lib/i18n/LanguageContext'
-import { languageOptions, levelLabel } from '../../lib/languages'
+import { languageOptions, levelLabel, teachList } from '../../lib/languages'
 import { formatInTimezone } from '../../lib/timezone'
 import { userCode } from '../../lib/userCode'
 import SegmentedTabs from '../../components/SegmentedTabs'
@@ -174,7 +174,7 @@ function Partners({ t, lang, router }) {
             <ol className="flex flex-col sm:flex-row bg-white border-2 border-navy rounded-2xl shadow-[4px_4px_0_var(--color-navy)] overflow-hidden">
               <Step n={1}
                 title={<>{data.open ? t('tandem.visibleTitle') : t('tandem.step1')} <SwitchButton checked={data.open} onClick={toggle} disabled={busy} label={t('tandem.switchLabel')}/></>}
-                sub={data.open ? t('tandem.onNote', { lang: lang(data.teach_language) }) : t('tandem.offNote')} />
+                sub={data.open ? t('tandem.onNote', { lang: teachList(data).map(lang).join(', ') }) : t('tandem.offNote')} />
               <Step n={2}
                 title={partner ? t('tandem.saidYes', { name: partner.other.first_name }) : t('tandem.step2')}
                 sub={waiting.length ? t('tandem.waitingFor', { name: waiting[0].other.first_name }) : data.matches?.length ? t('tandem.stepHelloPick') : t('tandem.stepHelloWait')} />
@@ -186,7 +186,7 @@ function Partners({ t, lang, router }) {
             </ol>
             {data.has_languages && (
               <p className="text-navy/65 text-sm mt-2 px-1">
-                {t('tandem.youTeach')} {lang(data.teach_language)} · {t('tandem.youLearn')} {myLearn.map(lang).join(', ')} · <Link href="/profile" className="underline">{t('tandem.change')}</Link>
+                {t('tandem.youTeach')} {teachList(data).map(lang).join(', ')} · {t('tandem.youLearn')} {myLearn.map(lang).join(', ')} · <Link href="/profile" className="underline">{t('tandem.change')}</Link>
               </p>
             )}
           </section>
@@ -203,7 +203,7 @@ function Partners({ t, lang, router }) {
                 <Avatar user={x.other}/>
                 <div className="min-w-0">
                   <a href={`/teachers/${x.other.id}`} className="font-display font-extrabold text-navy text-lg hover:text-brand-red">{t('tandem.wantsTandem', { name: x.other.first_name })}</a>
-                  <p className="text-navy/65 text-xs">{lang(x.other.teach_language)} ⇄ {learnList(x.other).map(lang).join(', ')}</p>
+                  <p className="text-navy/65 text-xs">{teachList(x.other).map(lang).join(', ')} ⇄ {learnList(x.other).map(lang).join(', ')}</p>
                 </div>
               </div>
               <p className="mt-3 bg-cream border-2 border-navy/10 rounded-xl px-3 py-2 text-sm text-navy whitespace-pre-line break-words">{x.message}</p>
@@ -280,7 +280,7 @@ function Partners({ t, lang, router }) {
                   </span>
                 </div>
                 <p className="text-navy/65 text-xs mt-0.5">
-                  {t('tandem.teaches')} {lang(m.teach_language)}
+                  {t('tandem.teaches')} {teachList(m).map(lang).join(', ')}
                   {learnList(m).length > 0 && <> · {t('tandem.learns')} {learnList(m).map(c => `${lang(c)}${m.learn_details?.[c]?.level ? ` ${levelLabel(c, m.learn_details[c].level, t)}` : ''}`).join(', ')}</>}
                   {m.sharedTimes > 0 && <> · 🕒 {t('tandem.sharedTimes')}</>}
                 </p>

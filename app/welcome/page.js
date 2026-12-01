@@ -11,8 +11,9 @@ import { languageOptions } from '../../lib/languages'
 import { nextSessionDate } from '../../lib/classSchedule'
 import { formatInTimezone } from '../../lib/timezone'
 import { InterestPicker } from '../../components/Interests'
+import TeachPicker from '../../components/TeachPicker'
+import { teachList, TEACH_LEVELS } from '../../lib/languages'
 
-const TEACH_LEVELS = ['Native', 'C2', 'C1']
 const LEARN_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1']
 const CHIP = 'border-2 border-navy rounded-full px-3 py-1.5 text-sm font-bold transition-colors'
 const LEVEL = 'border-2 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors'
@@ -45,7 +46,7 @@ export default function WelcomePage() {
   const LANGS = languageOptions(t)
   const [me, setMe] = useState(null)
   const [step, setStep] = useState(1)
-  const [teach, setTeach] = useState({ code: '', level: 'Native' })
+  const [teach, setTeach] = useState({ languages: [], levels: {} })
   const [learn, setLearn] = useState({}) // { KO: 'A1', EN: 'B1' }
   const [googlePhoto, setGooglePhoto] = useState(null)
   const [photoChoice, setPhotoChoice] = useState(null) // 'keep' | 'google' | 'upload'
@@ -67,7 +68,11 @@ export default function WelcomePage() {
       if (!p) return
       setMe(p)
       setCountry(p.nationality || '')
-      if (p.teach_language?.trim()) setTeach({ code: p.teach_language, level: TEACH_LEVELS.includes(p.teach_level) ? p.teach_level : 'Native' })
+      const taught = teachList(p).filter(Boolean)
+      if (taught.length) setTeach({ languages: taught, levels: Object.fromEntries(taught.map(c => {
+        const lv = p.teach_levels?.[c] || (c === p.teach_language ? p.teach_level : '')
+        return [c, TEACH_LEVELS.includes(lv) ? lv : 'Native']
+      })) })
       const picked = {}
       for (const code of (p.learn_languages || []).filter(Boolean)) picked[code] = p.learn_details?.[code]?.level || 'A1'
       setLearn(picked)
@@ -92,7 +97,7 @@ export default function WelcomePage() {
       const res = await fetch(`/api/users/${me.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth() },
         body: JSON.stringify({
-          teach_language: teach.code, teach_level: teach.level,
+          teach_languages: teach.languages, teach_levels: teach.levels,
           learn_languages: learnCodes,
           learn_details: Object.fromEntries(learnCodes.map(code => [code, { level: learn[code], note: me.learn_details?.[code]?.note || '' }])),
         }),
@@ -159,24 +164,10 @@ export default function WelcomePage() {
             <Progress step={step} t={t} />
             <h1 className="font-display font-extrabold text-2xl text-navy leading-tight">{t('welcome.teachTitle')}</h1>
             <p className="text-navy/65 text-sm mt-1 mb-4">{t('welcome.teachNote')}</p>
-            <div className="flex flex-wrap gap-2">
-              {LANGS.map(l => (
-                <button key={l.code} type="button" onClick={() => setTeach(x => ({ ...x, code: l.code }))} aria-pressed={teach.code === l.code}
-                  className={`${CHIP} ${teach.code === l.code ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-cream'}`}>{l.flag} {l.name}</button>
-              ))}
-            </div>
-            {teach.code && (<>
-              <p className="text-sm font-bold text-navy mt-5 mb-2">{t('welcome.teachLevel', { lang: name(teach.code)?.name })}</p>
-              <div className="flex gap-1.5">
-                {TEACH_LEVELS.map(lv => (
-                  <button key={lv} type="button" onClick={() => setTeach(x => ({ ...x, level: lv }))} aria-pressed={teach.level === lv}
-                    className={`${LEVEL} ${teach.level === lv ? 'border-navy bg-brand-yellow/40 text-navy' : 'border-navy/20 bg-white text-navy'}`}>{lv === 'Native' ? t('welcome.native') : lv}</button>
-                ))}
-              </div>
-            </>)}
-            <button type="button" disabled={!teach.code} onClick={() => {
+            <TeachPicker value={teach} onChange={setTeach} />
+            <button type="button" disabled={!teach.languages.length} onClick={() => {
               // You don't learn the language you teach.
-              setLearn(l => { const next = { ...l }; delete next[teach.code]; return next })
+              setLearn(l => { const next = { ...l }; for (const c of teach.languages) delete next[c]; return next })
               setStep(2)
             }} className={NEXT}>{t('welcome.next')}</button>
           </>)}
@@ -186,7 +177,7 @@ export default function WelcomePage() {
             <h1 className="font-display font-extrabold text-2xl text-navy leading-tight">{t('welcome.learnTitle')}</h1>
             <p className="text-navy/65 text-sm mt-1 mb-4">{t('welcome.learnNote')}</p>
             <div className="flex flex-wrap gap-2">
-              {LANGS.filter(l => l.code !== teach.code).map(l => (
+              {LANGS.filter(l => !teach.languages.includes(l.code)).map(l => (
                 <button key={l.code} type="button" onClick={() => toggleLearn(l.code)} aria-pressed={Boolean(learn[l.code])}
                   className={`${CHIP} ${learn[l.code] ? 'bg-navy text-white' : 'bg-white text-navy hover:bg-cream'}`}>{l.flag} {l.name}</button>
               ))}
@@ -298,12 +289,12 @@ export default function WelcomePage() {
                 </Link>
               ))}
             </div>
-            {tandemAsk && !me.tandem_open && me.phone_verified !== false && teach.code && Object.keys(learn).length > 0 && (
+            {tandemAsk && !me.tandem_open && me.phone_verified !== false && teach.languages.length > 0 && Object.keys(learn).length > 0 && (
               // Plan B (2026-11-19): offer a tandem partner on the last screen,
               // so sign-up stays 3 steps.
               <div className="bg-brand-green/10 border-2 border-navy rounded-xl p-3 mt-5">
                 <p className="font-bold text-navy">🤝 {t('tandem.welcomeTitle')}</p>
-                <p className="text-navy/65 text-sm mt-0.5 mb-3">{t('tandem.welcomeNote', { teach: name(teach.code)?.name, learn: Object.keys(learn).map(c => name(c)?.name).join(', ') })}</p>
+                <p className="text-navy/65 text-sm mt-0.5 mb-3">{t('tandem.welcomeNote', { teach: teach.languages.map(c => name(c)?.name).join(', '), learn: Object.keys(learn).map(c => name(c)?.name).join(', ') })}</p>
                 <div className="flex gap-2">
                   <button type="button" disabled={busy} onClick={async () => { setBusy(true); if ((await setTandemOpen(true)).ok) router.push('/tandem'); else setBusy(false) }}
                     className="flex-1 bg-brand-red text-white border-2 border-navy rounded-full py-2 font-bold text-sm">{t('tandem.welcomeYes')}</button>

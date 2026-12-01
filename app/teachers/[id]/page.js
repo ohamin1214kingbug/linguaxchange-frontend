@@ -1,5 +1,5 @@
 'use client'
-import { levelLabel } from '../../../lib/languages'
+import { levelLabel, teachList } from '../../../lib/languages'
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import { useLanguage } from '../../../lib/i18n/LanguageContext'
@@ -362,12 +362,16 @@ export default function TeacherProfile() {
                 </p>
               )}
               <div className="flex items-center gap-3 mt-2 flex-wrap">
-                {teacher.teach_language && LANGS[teacher.teach_language] && (
-                  <span className="bg-brand-red/10 text-navy px-3 py-1 rounded-full text-sm font-bold border-2 border-navy/10">
-                    {LANGS[teacher.teach_language].flag} {t('teacher.teaches', { lang: LANGS[teacher.teach_language].name })}
-                    {teacher.teach_level ? ` · ${levelLabel(teacher.teach_language, teacher.teach_level, t)}` : ''}
-                  </span>
-                )}
+                {/* Up to 3 languages since 2026-12-01, main first. */}
+                {teachList(teacher).filter(code => LANGS[code]).map((code, i) => {
+                  const level = teacher.teach_levels?.[code] || (code === teacher.teach_language ? teacher.teach_level : '')
+                  return (
+                    <span key={code} className="bg-brand-red/10 text-navy px-3 py-1 rounded-full text-sm font-bold border-2 border-navy/10">
+                      {LANGS[code].flag} {i === 0 ? t('teacher.teaches', { lang: LANGS[code].name }) : LANGS[code].name}
+                      {level ? ` · ${levelLabel(code, level, t)}` : ''}
+                    </span>
+                  )
+                })}
                 {teacher.has_certificate && (
                   <span className="bg-brand-teal/10 text-brand-teal-dark px-3 py-1 rounded-full text-sm font-bold border-2 border-brand-teal/30">
                     {teacher.certificate_uploaded_at ? t('teacher.certificateOnFile') : t('teacher.certified')}
