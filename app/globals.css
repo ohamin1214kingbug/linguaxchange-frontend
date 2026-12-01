@@ -25,6 +25,8 @@
   --color-brand-purple: #7b2cbf;
   --color-brand-coral: #f4696e;
   --color-brand-green: #3ec46d;
+  --color-brand-orange: #f77f00; /* Chinese, decoration only */
+  --color-brand-pink: #f78fb3; /* Japanese, decoration only */
 }
 
 body {

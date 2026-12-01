@@ -8,10 +8,10 @@ import { hasFinished } from '../../lib/classSchedule'
 import RatingForm from '../../components/RatingForm'
 import SharedClassCard from '../../components/ClassCard'
 import { getLocale } from '../../lib/i18n/locale'
+import { FLAGS } from '../../lib/languages'
 
 const API = ''
 
-const FLAGS = { KO: '🇰🇷', ES: '🇪🇸', DE: '🇩🇪', EN: '🇬🇧', PT: '🇧🇷', FR: '🇫🇷', IT: '🇮🇹' }
 
 // Column names on student_feedback, in display order. The label for each
 // comes from i18n so this list stays the single source of truth.

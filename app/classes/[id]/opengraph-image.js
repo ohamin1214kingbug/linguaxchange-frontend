@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { LANGUAGE_NAMES_EN as LANGUAGE_NAMES } from '../../../lib/languages'
+import { LANGUAGE_NAMES_EN as LANGUAGE_NAMES, FLAGS } from '../../../lib/languages'
 
 // The preview card WhatsApp, Instagram DMs, Telegram and search show for a
 // class link (owner plan 5, 2026-11-19): title, language and level, the next
@@ -12,7 +12,6 @@ export const contentType = 'image/png'
 export const alt = 'A live language class on GongbuLeng'
 
 const API = 'https://linguaxchange-backend-production.up.railway.app'
-const FLAGS = { KO: '🇰🇷', ES: '🇪🇸', DE: '🇩🇪', EN: '🇬🇧', PT: '🇧🇷', FR: '🇫🇷', IT: '🇮🇹' }
 const NAVY = '#1a1a2e', RED = '#da1f33', CREAM = '#fdf3e7'
 
 async function getClass(id) {

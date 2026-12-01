@@ -20,7 +20,7 @@ import TeachNudge from '../../components/TeachNudge'
 import ClassCard, { nextSession } from '../../components/ClassCard'
 import { isUnread } from '../../lib/chatSeen'
 import { nextSessionDate, hasFinished } from '../../lib/classSchedule'
-import { LANGUAGE_COLORS, levelLabel, teachList } from '../../lib/languages'
+import { LANGUAGE_COLORS, levelLabel, teachList, FLAGS } from '../../lib/languages'
 import { getLocale } from '../../lib/i18n/locale'
 
 const API = ''
@@ -56,7 +56,6 @@ const WELCOME_POINTS = [
 ]
 
 const MODE_KEY = 'dashboardMode'
-const FLAGS = { KO: '🇰🇷', ES: '🇪🇸', DE: '🇩🇪', EN: '🇬🇧', PT: '🇧🇷', FR: '🇫🇷', IT: '🇮🇹' }
 const PILL = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-navy bg-white hover:bg-cream transition-colors'
 const PRIMARY = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-white bg-brand-red hover:bg-brand-red-dark transition-colors'
 
