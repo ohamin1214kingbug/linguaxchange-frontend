@@ -1,5 +1,5 @@
 'use client'
-import { LEVELS, levelLabel, teachList, TEACH_LEVELS } from '../../lib/languages'
+import { LEVELS, levelLabel, teachList, TEACH_LEVELS, languageOptions } from '../../lib/languages'
 import TeachPicker from '../../components/TeachPicker'
 import TandemSwitch from '../../components/TandemSwitch'
 import { nextSessionDate } from '../../lib/classSchedule'
@@ -124,15 +124,7 @@ export default function ProfilePage() {
     learn_languages: [], learn_details: {}, has_certificate: null, certificate_explanation: '', interests: []
   })
 
-  const LANGUAGES = [
-    { code: 'KO', flag: '🇰🇷', name: t('home.langKorean') },
-    { code: 'ES', flag: '🇪🇸', name: t('home.langSpanish') },
-    { code: 'DE', flag: '🇩🇪', name: t('home.langGerman') },
-    { code: 'EN', flag: '🇬🇧', name: t('home.langEnglish') },
-    { code: 'PT', flag: '🇧🇷', name: t('home.langPortuguese') },
-    { code: 'FR', flag: '🇫🇷', name: t('home.langFrench') },
-    { code: 'IT', flag: '🇮🇹', name: t('home.langItalian') },
-  ]
+  const LANGUAGES = languageOptions(t)
 
   useEffect(() => {
     const stored = localStorage.getItem('user')

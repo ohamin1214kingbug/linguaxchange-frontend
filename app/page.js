@@ -4,7 +4,7 @@ import { useLanguage } from '../lib/i18n/LanguageContext'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import Navbar from '../components/Navbar'
 import Link from 'next/link'
-import { LANGUAGE_COLORS, alertOnlyOptions } from '../lib/languages'
+import { LANGUAGE_COLORS } from '../lib/languages'
 
 export default function Home() {
   const { t } = useLanguage()
@@ -33,14 +33,10 @@ export default function Home() {
     { code: 'PT', flag: '🇧🇷', name: t('home.langPortuguese'), greeting: 'Olá', ink: 'text-navy' },
     { code: 'FR', flag: '🇫🇷', name: t('home.langFrench'), greeting: 'Bonjour', ink: 'text-navy' },
     { code: 'IT', flag: '🇮🇹', name: t('home.langItalian'), greeting: 'Ciao', ink: 'text-navy' },
+    // Open since 2026-12-01; no study guides yet, so no guides link.
+    { code: 'ZH', flag: '🇨🇳', name: t('home.langChinese'), greeting: '你好', ink: 'text-white', noGuides: true },
+    { code: 'JA', flag: '🇯🇵', name: t('home.langJapanese'), greeting: 'こんにちは', ink: 'text-navy', noGuides: true },
   ]
-
-  // Nobody teaches these yet, so they get a strip under the grid rather than
-  // tiles in it. A tile would promise what the other seven deliver — browse
-  // classes, read the A1 guide — and both links are dead for these: the
-  // request form rejects the code, and there is no guide to open. The strip
-  // leads to the one thing that works, the alert on the browse page.
-  const ALERT_ONLY = alertOnlyOptions(t)
 
   // Four ways to practise (owner-approved sample, 2026-11-19): what the
   // site offers beyond a class list, since most languages have no class yet.
@@ -235,10 +231,10 @@ export default function Home() {
             </h2>
           </div>
 
-          {/* Four across, so seven languages plus "browse all" fill two
-              rows; at three across Italian sat alone. Each tile leads to that
-              language's classes and to its A1 guide, which every language has. */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {/* Five across, so nine languages plus "browse all" fill two rows.
+              Each tile leads to that language's classes and, where one
+              exists, its A1 guide. */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             {LANGUAGES.map(lang => (
               <div key={lang.code} className="relative bg-navy border border-white/10 rounded-2xl p-5 pl-6 overflow-hidden">
                 <span aria-hidden="true" className={`absolute left-0 inset-y-0 w-1.5 ${LANGUAGE_COLORS[lang.code].band}`} />
@@ -253,8 +249,8 @@ export default function Home() {
                   {classCounts && !classCounts[lang.code]
                     ? <Link href={`/classes?tab=requests&language=${lang.code}`} className="hover:text-white font-bold text-brand-yellow">{t('home.askForOne')}</Link>
                     : <Link href={`/classes?language=${lang.code}`} className="hover:text-white">{t('classes.browseClasses')}</Link>}
-                  {' · '}
-                  <Link href={`/resources/${lang.code.toLowerCase()}/a1`} className="hover:text-white">{t('nav.resources')}</Link>
+                  {!lang.noGuides && <>{' · '}
+                  <Link href={`/resources/${lang.code.toLowerCase()}/a1`} className="hover:text-white">{t('nav.resources')}</Link></>}
                 </p>
               </div>
             ))}
@@ -264,17 +260,6 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <p className="text-white/55 text-sm">
-              🙋 {t('classes.noClassesIn', { langs: ALERT_ONLY.map(l => l.name).join(', ') })}
-            </p>
-            {ALERT_ONLY.map(lang => (
-              <Link key={lang.code} href={`/classes?language=${lang.code}`}
-                className="text-sm font-bold text-navy bg-white/90 hover:bg-white border-2 border-white/90 rounded-full px-3.5 py-1 transition-colors">
-                {lang.flag} {lang.name} — {t('classes.alertTurnOn')}
-              </Link>
-            ))}
-          </div>
         </div>
       </section>
 

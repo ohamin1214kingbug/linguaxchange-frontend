@@ -1,10 +1,9 @@
 'use client'
 import { useLanguage } from '../lib/i18n/LanguageContext'
-import { levelLabel } from '../lib/languages'
+import { levelLabel, FLAGS } from '../lib/languages'
 import { asUtcDate } from '../lib/timezone'
 import { getLocale } from '../lib/i18n/locale'
 
-const FLAGS = { KO: '🇰🇷', ES: '🇪🇸', DE: '🇩🇪', EN: '🇬🇧', PT: '🇧🇷', FR: '🇫🇷', IT: '🇮🇹' }
 
 // The next session still to come (with its booked count `taken`, from
 // GET /api/classes). Outside components: it reads the clock.

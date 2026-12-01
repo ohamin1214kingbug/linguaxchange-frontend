@@ -55,6 +55,8 @@ export default function ClassDetailClient({ initialClass = null }) {
     PT: { flag: '🇧🇷', name: t('home.langPortuguese') },
     FR: { flag: '🇫🇷', name: t('home.langFrench') },
     IT: { flag: '🇮🇹', name: t('home.langItalian') },
+    ZH: { flag: '🇨🇳', name: t('home.langChinese') },
+    JA: { flag: '🇯🇵', name: t('home.langJapanese') },
   }
 
   useEffect(() => {
