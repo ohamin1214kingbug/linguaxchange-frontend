@@ -16,10 +16,13 @@ test('the countries members actually come from land in the right region', () => 
   for (const [code, region] of Object.entries(expected)) assert.equal(regionOfCode(code), region, code)
 })
 
-test('an unknown or missing code is Other, and Other is listed last', () => {
+// A nationality that isn't a known country has no code and is Other. A member
+// with no nationality at all is Not given (lib/countries.js decides that
+// before a code is looked up), listed after Other.
+test('an unknown or missing code is Other; Other and Not given are listed last', () => {
   assert.equal(regionOfCode(undefined), 'Other')
   assert.equal(regionOfCode('ZZ'), 'Other')
-  assert.equal(REGIONS.at(-1), 'Other')
+  assert.deepEqual(REGIONS.slice(-2), ['Other', 'Not given'])
 })
 
 test('no country is listed under two regions', () => {
