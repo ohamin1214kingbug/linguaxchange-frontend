@@ -8,7 +8,7 @@ import { languageOptions, LEVELS, levelLabel } from '../../lib/languages'
 import { useLanguage } from '../../lib/i18n/LanguageContext'
 import { userCode } from '../../lib/userCode'
 import { nextSessionDate, lastSessionDate } from '../../lib/classSchedule'
-import { regionOf } from '../../lib/countries'
+import { regionOf, groupByRegion } from '../../lib/countries'
 import { REGIONS } from '../../lib/regions'
 import { getLocale } from '../../lib/i18n/locale'
 import Tabs from '../../components/Tabs'
@@ -560,9 +560,7 @@ export default function Admin() {
     && (!statusFilter || statusOf(u) === statusFilter))
   // Members under a heading per region, in REGIONS order; empty regions are
   // dropped. (There is no approval queue since 2026-11-19.)
-  const membersByRegion = REGIONS
-    .map(region => [region, shownUsers.filter(u => regionOf(u.nationality) === region)])
-    .filter(([, group]) => group.length > 0)
+  const membersByRegion = groupByRegion(shownUsers)
   const creditSearchResults = liveUsers.filter(u => matchesSearch(u, creditSearch))
 
   // A class is one of three things to an admin. Live: students can still
