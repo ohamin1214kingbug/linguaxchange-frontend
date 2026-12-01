@@ -32,6 +32,35 @@ test('no country is listed under two regions', () => {
   assert.equal(new Set(codes).size, codes.length)
 })
 
+// The admin member list: one heading per region, in REGIONS order, empty
+// regions left out. A member whose region isn't in REGIONS would vanish from
+// the list without any error, so every member has to come back out.
+import { countryOptions, groupByRegion } from '../lib/countries.js'
+
+test('the admin list puts each member under their region, in order, empty regions left out', () => {
+  const members = [
+    { id: 1, nationality: 'Spain' },
+    { id: 2, nationality: null }, // Google signup, never asked
+    { id: 3, nationality: 'South Korea' },
+    { id: 4, nationality: 'Atlantis' },
+    { id: 5, nationality: 'Korean' }, // free text from before the dropdown
+    { id: 6, nationality: 'Germany' },
+    { id: 7, nationality: '' },
+  ]
+  assert.deepEqual(groupByRegion(members).map(([region, group]) => [region, group.map(m => m.id)]), [
+    ['Europe', [1, 6]],
+    ['East Asia', [3, 5]],
+    ['Other', [4]],
+    ['Not given', [2, 7]],
+  ])
+  assert.deepEqual(groupByRegion([]), [])
+})
+
+test('no member vanishes from the admin list, whatever country they picked', () => {
+  const members = [...countryOptions('EN').map(o => ({ nationality: o.value })), { nationality: null }, { nationality: 'Atlantis' }]
+  assert.equal(groupByRegion(members).flatMap(([, group]) => group).length, members.length)
+})
+
 // Card colours: the frontend list must match the backend's, or a saved
 // colour renders as the default and a picked one is refused.
 import { PROFILE_COLORS, profileColorClass } from '../lib/profileColors.js'
