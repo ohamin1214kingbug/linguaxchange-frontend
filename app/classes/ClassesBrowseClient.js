@@ -174,7 +174,8 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
   const activeTab = tab
 
   // The level chips filter across every language at once, so they stay bare
-  // CEFR until Korean is the selected language — "B1 · TOPIK 3" on a chip that
+  // CEFR until a language with its own exam (Korean, Japanese, Chinese) is
+  // selected — "B1 · TOPIK 3" on a chip that
   // also matches Spanish classes would be claiming something false.
 
   // "Spanish B1", "Spanish", "B1", or empty when nothing is filtered — covers
