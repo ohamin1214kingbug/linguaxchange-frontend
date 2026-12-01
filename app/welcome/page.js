@@ -12,7 +12,7 @@ import { nextSessionDate } from '../../lib/classSchedule'
 import { formatInTimezone } from '../../lib/timezone'
 import { InterestPicker } from '../../components/Interests'
 import TeachPicker from '../../components/TeachPicker'
-import { teachList, TEACH_LEVELS } from '../../lib/languages'
+import { teachList, TEACH_LEVELS, levelLabel } from '../../lib/languages'
 
 const LEARN_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1']
 const CHIP = 'border-2 border-navy rounded-full px-3 py-1.5 text-sm font-bold transition-colors'
@@ -188,7 +188,7 @@ export default function WelcomePage() {
                 <div className="flex flex-wrap gap-1.5">
                   {LEARN_LEVELS.map(lv => (
                     <button key={lv} type="button" onClick={() => setLearn(l => ({ ...l, [code]: lv }))} aria-pressed={learn[code] === lv}
-                      className={`${LEVEL} ${learn[code] === lv ? 'border-navy bg-brand-yellow/40 text-navy' : 'border-navy/20 bg-white text-navy'}`}>{lv}</button>
+                      className={`${LEVEL} ${learn[code] === lv ? 'border-navy bg-brand-yellow/40 text-navy' : 'border-navy/20 bg-white text-navy'}`}>{levelLabel(code, lv)}</button>
                   ))}
                 </div>
               </div>
