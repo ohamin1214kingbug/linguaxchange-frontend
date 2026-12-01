@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Navbar from '../../../components/Navbar'
 import { useLanguage } from '../../../lib/i18n/LanguageContext'
-import { languageOptions } from '../../../lib/languages'
+import { languageOptions, teachList } from '../../../lib/languages'
 import { formatInTimezone } from '../../../lib/timezone'
 
 const POLL_MS = 8000
@@ -121,7 +121,7 @@ export default function TandemChatPage() {
           </span>
           <div className="min-w-0">
             <h1 className="font-display font-extrabold text-2xl text-navy leading-tight">{t('tandem.chatTitle', { name: other.first_name || '' })}</h1>
-            <p className="text-navy/65 text-sm">{flag(me?.teach_language)} ⇄ {flag(other.teach_language)} · {t('tandem.free')}</p>
+            <p className="text-navy/65 text-sm">{flag(me?.teach_language)} ⇄ {teachList(other).map(flag).join(' ')} · {t('tandem.free')}</p>
           </div>
         </section>
 

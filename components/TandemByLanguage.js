@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useLanguage } from '../lib/i18n/LanguageContext'
-import { languageOptions, levelLabel } from '../lib/languages'
+import { languageOptions, levelLabel, teachList } from '../lib/languages'
 import { userCode } from '../lib/userCode'
 import { SwitchButton, setTandemOpen } from './TandemSwitch'
 import { InterestChips } from './Interests'
@@ -37,9 +37,9 @@ export default function TandemByLanguage() {
         setData(d)
         // Start on a language I learn that has someone, else the busiest one.
         const me = JSON.parse(localStorage.getItem('user') || 'null')
-        const has = c => d.people.some(p => p.teach_language === c)
+        const has = c => d.people.some(p => teachList(p).includes(c))
         const mine = (me?.learn_languages || []).find(has)
-        setPick(mine || d.people[0]?.teach_language || null)
+        setPick(mine || teachList(d.people[0])[0] || null)
       })
       .catch(() => {})
   }, [])
@@ -56,8 +56,9 @@ export default function TandemByLanguage() {
   if (!data) return null
   const langs = languageOptions(t)
   const name = c => { const l = langs.find(x => x.code === c); return l ? `${l.flag} ${l.name}` : c }
-  const count = c => data.people.filter(p => p.teach_language === c).length
-  const shown = data.people.filter(p => p.teach_language === pick)
+  // A member who teaches several languages shows under each (2026-12-01).
+  const count = c => data.people.filter(p => teachList(p).includes(c)).length
+  const shown = data.people.filter(p => teachList(p).includes(pick))
   const learnList = u => (u.learn_languages || []).filter(Boolean)
 
   const sendHello = async () => {
@@ -133,7 +134,7 @@ export default function TandemByLanguage() {
                   )}
                 </div>
                 <p className="text-navy/65 text-xs mt-0.5">
-                  {t('tandem.teaches')} {name(m.teach_language)}
+                  {t('tandem.teaches')} {teachList(m).map(name).join(', ')}
                   {learnList(m).length > 0 && <> · {t('tandem.learns')} {learnList(m).map(c => `${name(c)}${m.learn_details?.[c]?.level ? ` ${levelLabel(c, m.learn_details[c].level, t)}` : ''}`).join(', ')}</>}
                 </p>
               </div>

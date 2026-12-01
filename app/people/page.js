@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import Navbar from '../../components/Navbar'
 import { useLanguage } from '../../lib/i18n/LanguageContext'
 import { userCode } from '../../lib/userCode'
-import { languageOptions, levelLabel } from '../../lib/languages'
+import { languageOptions, levelLabel, teachList } from '../../lib/languages'
 import TandemByLanguage from '../../components/TandemByLanguage'
 
 const API = ''
@@ -130,8 +130,11 @@ export default function People() {
         <div className="min-w-0">
           <p className="font-bold text-navy truncate">{u.first_name} {u.last_name}</p>
           <p className="text-navy/65 text-xs">
-            {u.teach_language
-              ? `${langName(u.teach_language)}${u.teach_level ? ` · ${levelLabel(u.teach_language, u.teach_level, t)}` : ''}`
+            {teachList(u).length
+              ? teachList(u).map(c => {
+                  const lv = u.teach_levels?.[c] || (c === u.teach_language ? u.teach_level : '')
+                  return `${langName(c)}${lv ? ` · ${levelLabel(c, lv, t)}` : ''}`
+                }).join(', ')
               : u.nationality || ''}
             {/* The code sits here on purpose: finding someone by name is
                 how you get the code the report form asks for. */}

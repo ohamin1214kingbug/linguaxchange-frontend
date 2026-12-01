@@ -1,5 +1,6 @@
 'use client'
-import { LEVELS, levelLabel } from '../../lib/languages'
+import { LEVELS, levelLabel, teachList, TEACH_LEVELS } from '../../lib/languages'
+import TeachPicker from '../../components/TeachPicker'
 import TandemSwitch from '../../components/TandemSwitch'
 import { nextSessionDate } from '../../lib/classSchedule'
 import { PROFILE_COLORS, DEFAULT_PROFILE_COLOR, profileColorClass } from '../../lib/profileColors'
@@ -63,7 +64,7 @@ function Checklist({ steps, t, onGo }) {
 // What a student sees on /teachers/[id], drawn from the unsaved form so the
 // member sees a change before saving it.
 function PublicPreview({ form, profile, langs, nextClass, rating, t }) {
-  const teach = langs.find(l => l.code === form.teach_language)
+  const teach = form.teach_languages.map(code => langs.find(l => l.code === code)).filter(Boolean)
   return (
     <div className={`${profileColorClass(profile.profile_color)} rounded-2xl border-2 border-navy ${STICKER} p-5`}>
       <div className="flex items-center gap-3">
@@ -74,11 +75,11 @@ function PublicPreview({ form, profile, langs, nextClass, rating, t }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
-        {teach && (
-          <span className="bg-brand-blue/15 text-navy px-3 py-0.5 rounded-full text-sm font-bold border-2 border-navy">
-            {teach.flag} {teach.name}{form.teach_level ? ` · ${levelLabel(teach.code, form.teach_level, t)}` : ''}
+        {teach.map(l => (
+          <span key={l.code} className="bg-brand-blue/15 text-navy px-3 py-0.5 rounded-full text-sm font-bold border-2 border-navy">
+            {l.flag} {l.name}{form.teach_levels[l.code] ? ` · ${levelLabel(l.code, form.teach_levels[l.code], t)}` : ''}
           </span>
-        )}
+        ))}
         {form.has_certificate && profile.certificate_uploaded_at && (
           <span className="bg-brand-teal/15 text-navy px-3 py-0.5 rounded-full text-sm font-bold border-2 border-navy">{t('teacher.certificateOnFile')}</span>
         )}
@@ -119,7 +120,7 @@ export default function ProfilePage() {
   const [certBusy, setCertBusy] = useState(false)
   const [form, setForm] = useState({
     first_name: '', last_name: '', nationality: '', bio: '',
-    photo_url: '', teach_language: '', teach_level: '',
+    photo_url: '', teach_languages: [], teach_levels: {},
     learn_languages: [], learn_details: {}, has_certificate: null, certificate_explanation: '', interests: []
   })
 
@@ -132,14 +133,6 @@ export default function ProfilePage() {
     { code: 'FR', flag: '🇫🇷', name: t('home.langFrench') },
     { code: 'IT', flag: '🇮🇹', name: t('home.langItalian') },
   ]
-
-  // Built from the shared ladder rather than a seventh copy of it; the
-  // translated "Native" is appended here because lib/languages has no
-  // translator to call.
-  // Values, not labels. This list used to end with t('profile.native'), and
-  // whichever button was clicked went straight into teach_level — so a
-  // Korean member's stored level became "원어민".
-  const LEVEL_OPTIONS = [...LEVELS, 'Native']
 
   useEffect(() => {
     const stored = localStorage.getItem('user')
@@ -160,8 +153,13 @@ export default function ProfilePage() {
           nationality: data.nationality || '',
           bio: data.bio || '',
           photo_url: data.photo_url || '',
-          teach_language: data.teach_language || '',
-          teach_level: data.teach_level || '',
+          teach_languages: teachList(data),
+          // Levels below B2 (before 2026-12-01) fall back to Native for the
+          // member to correct; the save rejects them otherwise.
+          teach_levels: Object.fromEntries(teachList(data).map(c => {
+            const lv = data.teach_levels?.[c] || (c === data.teach_language ? data.teach_level : '')
+            return [c, TEACH_LEVELS.includes(lv) ? lv : 'Native']
+          })),
           learn_languages: data.learn_languages || [],
           learn_details: data.learn_details || {},
           has_certificate: data.has_certificate ?? null,
@@ -332,7 +330,7 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-cream flex items-center justify-center text-navy/65 font-medium">{t('common.loading')}</div>
   )
 
-  const teachLang = LANGUAGES.find(l => l.code === form.teach_language)
+  const teachLangs = form.teach_languages.map(code => LANGUAGES.find(l => l.code === code)).filter(Boolean)
   const facts = [
     profile.university_domain && `🎓 ${profile.university_domain}`,
     profile.current_streak > 0 && `🔥 ${t('profile.streakWeeks', { n: profile.current_streak })}`,
@@ -378,9 +376,9 @@ export default function ProfilePage() {
               {[form.nationality, userCode(profile.id)].filter(Boolean).join(' · ')}
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
-              {teachLang && (
+              {teachLangs.length > 0 && (
                 <span className="bg-white text-navy px-3 py-0.5 rounded-full text-sm font-bold border-2 border-navy">
-                  {t('teacher.teaches', { lang: `${teachLang.flag} ${teachLang.name}` })}{form.teach_level ? ` · ${levelLabel(teachLang.code, form.teach_level, t)}` : ''}
+                  {t('teacher.teaches', { lang: teachLangs.map(l => `${l.flag} ${l.name}`).join(', ') })}
                 </span>
               )}
               {form.learn_languages.length > 0 && (
@@ -485,34 +483,9 @@ export default function ProfilePage() {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-navy mb-2">{t('profile.languageYouTeach')}</label>
-              <div className="flex flex-wrap gap-2">
-                {LANGUAGES.map(lang => (
-                  <button key={lang.code} onClick={() => setForm(f => ({ ...f, teach_language: lang.code }))}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-full border-2 text-sm font-bold transition-colors
-                      ${form.teach_language === lang.code
-                        ? 'border-navy bg-brand-red/10 text-navy'
-                        : 'border-navy/15 text-navy hover:border-navy/40'}`}>
-                    {lang.flag} {lang.name}
-                  </button>
-                ))}
-              </div>
+              <TeachPicker value={{ languages: form.teach_languages, levels: form.teach_levels }}
+                onChange={v => setForm(f => ({ ...f, teach_languages: v.languages, teach_levels: v.levels }))} />
             </div>
-            {form.teach_language && (
-              <div>
-                <label className="block text-sm font-bold text-navy mb-2">{t('profile.yourLevel')}</label>
-                <div className="flex gap-2 flex-wrap">
-                  {LEVEL_OPTIONS.map(level => (
-                    <button key={level} onClick={() => setForm(f => ({ ...f, teach_level: level }))}
-                      className={`px-4 py-2 rounded-full border-2 text-sm font-bold transition-colors
-                        ${form.teach_level === level
-                          ? 'border-navy bg-brand-red text-white'
-                          : 'border-navy/15 text-navy hover:border-navy/40'}`}>
-                      {levelLabel(form.teach_language, level, t)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
             <div>
               <label className="block text-sm font-bold text-navy mb-2">{t('profile.certificateStatus')}</label>
               <div className="flex gap-3">

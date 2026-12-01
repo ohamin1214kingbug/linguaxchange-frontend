@@ -8,7 +8,7 @@ import { syncTimezone } from '../../../lib/timezone'
 import PhoneNumberField, { isValidPhoneNumber } from '../../../components/PhoneNumberField'
 import CountryBlockedNotice, { phoneCountry } from '../../../components/CountryBlockedNotice'
 import { countryOptions } from '../../../lib/countries'
-import { languageOptions, LEVELS, levelLabel } from '../../../lib/languages'
+import { languageOptions, TEACH_LEVELS, levelLabel } from '../../../lib/languages'
 import { takeReturnPath } from '../../../lib/auth'
 import { pendingInvite, clearInvite } from '../../../lib/invite'
 
@@ -565,7 +565,7 @@ export default function Register() {
               <div>
                 <label className="block text-sm font-bold text-navy mb-2">{t('auth.yourLevelInLanguage')}</label>
                 <div className="flex gap-2 flex-wrap">
-                  {[...LEVELS, 'Native'].map(level => (
+                  {TEACH_LEVELS.map(level => (
                     <button key={level} onClick={() => setForm({ ...form, teach_level: level })}
                       className={`px-4 py-2 rounded-full border-2 font-bold text-sm transition-colors
                         ${form.teach_level === level

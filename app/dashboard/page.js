@@ -20,7 +20,7 @@ import TeachNudge from '../../components/TeachNudge'
 import ClassCard, { nextSession } from '../../components/ClassCard'
 import { isUnread } from '../../lib/chatSeen'
 import { nextSessionDate, hasFinished } from '../../lib/classSchedule'
-import { LANGUAGE_COLORS, levelLabel } from '../../lib/languages'
+import { LANGUAGE_COLORS, levelLabel, teachList } from '../../lib/languages'
 import { getLocale } from '../../lib/i18n/locale'
 
 const API = ''
@@ -167,14 +167,13 @@ export default function Dashboard() {
 
   const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` })
 
-  // Open requests in the language this member teaches.
+  // Open requests in every language this member teaches (up to 3).
+  const taught = teachList(profile || {}).join(',')
   useEffect(() => {
-    if (!profile?.teach_language) return
-    fetch(`${API}/api/class-requests?language_code=${profile.teach_language}`)
-      .then(r => r.json())
-      .then(d => setRequests(Array.isArray(d) ? d.filter(r => r.student?.id !== profile.id) : []))
-      .catch(() => {})
-  }, [profile?.teach_language, profile?.id])
+    if (!taught) return
+    Promise.all(taught.split(',').map(code => fetch(`${API}/api/class-requests?language_code=${code}`).then(r => r.json()).catch(() => [])))
+      .then(lists => setRequests(lists.flatMap(d => (Array.isArray(d) ? d : [])).filter(r => r.student?.id !== profile.id)))
+  }, [taught, profile?.id])
 
   // Sessions taught in the last 14 days with students still unrated. One
   // request per session; a teacher has a handful at most.
@@ -992,7 +991,7 @@ export default function Dashboard() {
           )}
 
           {requests.length > 0 && (
-            <Panel icon="🙋" tone="bg-brand-blue/25" title={`${t('dashboard.studentsAsking')} · ${FLAGS[profile?.teach_language] || ''}`}
+            <Panel icon="🙋" tone="bg-brand-blue/25" title={`${t('dashboard.studentsAsking')} · ${teachList(profile || {}).map(c => FLAGS[c] || '').join(' ')}`}
               badge={requests.length} open note={requests.map(r => r.topic).join(' · ')}>
               <ul>
                 {requests.slice(0, 3).map(req => (

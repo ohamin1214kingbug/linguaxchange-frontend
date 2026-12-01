@@ -4,6 +4,7 @@ import { useLanguage } from '../../../lib/i18n/LanguageContext'
 import Navbar from '../../../components/Navbar'
 import AnnotationEditor from '../../../components/AnnotationEditor'
 import FeedbackView from '../../../components/FeedbackView'
+import { teachList } from '../../../lib/languages'
 
 const API = ''
 
@@ -36,15 +37,17 @@ export default function AssignmentPage({ params }) {
     if (stored) {
       const u = JSON.parse(stored)
       setUser(u)
-      if (u.teach_language !== undefined) {
-        setTeachLanguage(u.teach_language)
+      // Every language they teach (up to 3 since 2026-12-01); the cached
+      // login user only carries the main one, so fetch unless the list is there.
+      if (Array.isArray(u.teach_languages)) {
+        setTeachLanguage(teachList(u))
       } else {
         fetch(`${API}/api/users/${u.id}`, {
           headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         })
           .then(r => (r.ok ? r.json() : null))
-          .then(data => setTeachLanguage(data ? data.teach_language ?? null : null))
-          .catch(() => setTeachLanguage(null))
+          .then(data => setTeachLanguage(data ? teachList(data) : []))
+          .catch(() => setTeachLanguage([]))
       }
     }
     load()
@@ -54,7 +57,7 @@ export default function AssignmentPage({ params }) {
 
   const feedback = (request.assignment_feedback || [])[0]
   const isStudent = user && user.id === request.student_id
-  const canReview = user && teachLanguage !== undefined && teachLanguage === request.language_code
+  const canReview = user && teachLanguage !== undefined && teachLanguage.includes(request.language_code)
 
   // The release can fail after the acknowledgement lands (500, retryable), and
   // the reviewer's banana depends on the student clicking again — so the
