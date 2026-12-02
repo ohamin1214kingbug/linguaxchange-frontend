@@ -81,3 +81,27 @@ test('a broken saved zone still shows a time instead of breaking the page', () =
   setLocale('EN')
   assert.match(formatInTimezone(NOON_UTC, 'Mars/Base'), /2026/)
 })
+
+// formatDay: the date on a teacher's university badge and on a certificate
+// upload, seen across borders. 2 January is the ambiguous case: written as
+// 01/02/2026 it reads as 1 February in the US. The month is spelled out, in
+// the site language.
+import { formatDay } from '../lib/timezone.js'
+
+test('a day is written with its month spelled out, in the site language', () => {
+  const shapes = {
+    EN: /^2\sJan\s2026$/, KO: /^2026년\s1월\s2일$/, ES: /^2\sene\s2026$/, DE: /^2\.\sJan\.\s2026$/,
+    PT: /^2\sde\sjan\.\sde\s2026$/, FR: /^2\sjanv\.\s2026$/, IT: /^2\sgen\s2026$/,
+  }
+  for (const [lang, shape] of Object.entries(shapes)) {
+    setLocale(lang)
+    assert.match(formatDay('2026-01-02T15:00:00+00:00'), shape, lang)
+  }
+})
+
+// These are moments (stored with a zone), so the day is the viewer's own.
+test('the day is the viewer\'s own, and nothing shows without a date', () => {
+  setLocale('EN')
+  assert.equal(formatDay('2026-12-01T03:00:00+00:00').replace(/\s/g, ' '), '30 Nov 2026') // 7 pm on 30 Nov in Los Angeles
+  for (const missing of ['', null, undefined]) assert.equal(formatDay(missing), '')
+})
