@@ -11,6 +11,7 @@ const LABELS = {
   approve_class: ['approved class', 'bg-brand-green/40'],
   reject_class: ['rejected class', 'bg-brand-red/15'],
   give_bananas: ['gave bananas', 'bg-brand-yellow/40'],
+  verify_by_hand: ['verified by hand', 'bg-brand-teal/30'],
   suspend: ['suspended', 'bg-brand-red/20'],
   unsuspend: ['lifted suspension', 'bg-brand-green/40'],
   delete_member: ['deleted member', 'bg-brand-red/30'],
@@ -25,6 +26,7 @@ const GROUPS = [['', 'All'], ['bananas', 'Bananas'], ['safety', 'Suspensions & d
 function details(a) {
   const d = a.detail || {}
   if (a.action === 'give_bananas') return `+${d.amount}`
+  if (a.action === 'verify_by_hand') return d.granted ? `+${d.granted} starting bananas` : ''
   if (a.action === 'suspend') return [d.until && `until ${new Date(d.until).toLocaleDateString(getLocale())}`, d.reason && `"${d.reason}"`].filter(Boolean).join(' · ')
   if (a.action === 'update_report' && d.status) return `status: ${d.status}`
   if (a.action === 'open_evidence') return `file ${Number(d.file) + 1}`

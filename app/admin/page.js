@@ -76,6 +76,66 @@ function CreditControl({ amount, message, onAmountChange, onSubmit }) {
   )
 }
 
+// For members our SMS can't reach (Twilio stopped delivering to Cuba in
+// 2025): POST /api/admin/users/:id/verify-by-hand does what the phone step
+// does. Asks first; the card shows the result and the list reloads.
+function VerifyByHand({ user, onVerified }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const name = user.first_name || 'this member'
+  const verify = async () => {
+    setBusy(true)
+    setError('')
+    const res = await fetch(`/api/admin/users/${user.id}/verify-by-hand`, {
+      method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : {}
+    setBusy(false)
+    if (res?.ok) onVerified(data.granted)
+    else setError(data.error || 'Could not verify this member')
+  }
+  return (
+    <div className="mt-4 rounded-xl border-2 border-navy bg-brand-yellow/15 p-4">
+      {asking ? (
+        <>
+          <p className="font-display font-extrabold text-navy">Verify {name} without a phone?</p>
+          <ul className="mt-2 text-sm text-navy space-y-1">
+            <li>🍌 Gets the <b>3 starting bananas</b></li>
+            <li>🎓 Can join and teach classes</li>
+            <li>🤝 Can use tandems and chat</li>
+          </ul>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button onClick={verify} disabled={busy}
+              className="bg-brand-teal-dark text-white px-4 py-2 rounded-full text-sm font-extrabold border-2 border-navy shadow-[2px_2px_0_var(--color-navy)] disabled:opacity-60">
+              {busy ? 'Verifying…' : 'Yes, verify'}
+            </button>
+            <button onClick={() => setAsking(false)} disabled={busy}
+              className="bg-white text-navy px-4 py-2 rounded-full text-sm font-bold border-2 border-navy/30 hover:border-navy transition-colors">
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-start gap-3">
+            <span className="text-3xl leading-none" aria-hidden="true">✋</span>
+            <div>
+              <p className="font-display font-extrabold text-navy">Verify by hand</p>
+              <p className="text-navy/75 text-xs mt-0.5">For countries our SMS can't reach, like Cuba. Only once you know this is a real person.</p>
+            </div>
+          </div>
+          <button onClick={() => setAsking(true)}
+            className="mt-3 w-full bg-navy text-white px-4 py-2 rounded-full text-sm font-extrabold border-2 border-navy shadow-[2px_2px_0_var(--color-navy)] hover:opacity-90">
+            ✋ Verify {name} by hand
+          </button>
+        </>
+      )}
+      {error && <p role="alert" className="mt-2 text-brand-red text-xs font-bold">{error}</p>}
+    </div>
+  )
+}
+
 // Everything GET /api/admin/users already returns and the card was throwing
 // away. No new endpoint — the fields were fetched, parsed and then ignored.
 //
@@ -108,7 +168,7 @@ function UserDetail({ user, t, onChanged }) {
     ['Certificate', user.has_certificate ? user.certificate_explanation || 'Claimed, no explanation given' : 'Not claimed'],
     ['Phone', user.phone_number
       ? `${user.phone_number} ${user.phone_verified ? '✅ verified' : '⚠️ unverified'}`
-      : 'None'],
+      : user.phone_verified ? 'None · verified by hand by an admin' : 'None'],
     ['Sign-in', user.google_id ? 'Google' : 'Email and password'],
     ['Timezone', user.timezone],
     ['Streak', `${user.current_streak || 0} now · ${user.longest_streak || 0} best`],
@@ -261,6 +321,7 @@ export default function Admin() {
   const [creditSearch, setCreditSearch] = useState('')
   const [creditAmounts, setCreditAmounts] = useState({})
   const [creditMessages, setCreditMessages] = useState({})
+  const [verifiedNow, setVerifiedNow] = useState({}) // id → bananas granted, for the "done" panel
   const [users, setUsers] = useState([])
   const [classes, setClasses] = useState([])
   const [reports, setReports] = useState([])
@@ -600,17 +661,25 @@ export default function Admin() {
       `${theirClasses.length} class${theirClasses.length === 1 ? '' : 'es'}`,
       `joined ${new Date(user.created_at).toLocaleDateString(getLocale())}`,
     ].filter(Boolean)
+    // No phone yet (can't take part) or verified by hand (no phone number
+    // stored): both get a strip and a dark outline so they stand out.
+    const granted = verifiedNow[user.id]
+    const noPhone = user.phone_verified === false && granted === undefined
+    const byHand = granted !== undefined || (user.phone_verified === true && !user.phone_number)
     return (
-      <div key={user.id} className="bg-white rounded-2xl p-5 border-2 border-navy/10">
+      <div key={user.id} className={`bg-white rounded-2xl p-5 border-2 overflow-hidden ${noPhone || byHand ? 'border-navy shadow-[4px_4px_0_var(--color-navy)]' : 'border-navy/10'}`}>
+        {(noPhone || byHand) && (
+          <p className={`-mx-5 -mt-5 mb-4 px-5 py-1.5 border-b-2 border-navy text-xs font-extrabold tracking-wide text-navy ${noPhone ? 'bg-brand-yellow' : 'bg-brand-teal'}`}>
+            {noPhone ? "📱 NO PHONE YET · CAN'T TAKE PART" : '✋ VERIFIED BY HAND'}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-4 min-w-0">
             <div className={`w-12 h-12 shrink-0 rounded-full flex items-center justify-center font-display font-bold border-2 border-navy bg-brand-teal text-navy`}>
               {user.first_name?.[0]}{user.last_name?.[0]}
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-navy">{user.first_name} {user.last_name}
-                {user.phone_verified === false && <span title="Signed up with Google but never verified a phone, so they can't take part yet" className="ml-2 align-middle text-[11px] font-bold border-2 border-brand-red/40 text-brand-red rounded-full px-2 py-0.5">📱 not verified</span>}
-              </p>
+              <p className="font-bold text-navy">{user.first_name} {user.last_name}</p>
               <p className="text-navy/65 text-sm break-all">{user.email} · <span className="font-mono font-bold">{userCode(user.id)}</span></p>
               <p className="text-navy/65 text-xs">{facts.join(' · ')}</p>
             </div>
@@ -625,6 +694,18 @@ export default function Admin() {
             </div>
           )}
         </div>
+        {noPhone && (
+          <VerifyByHand user={user} onVerified={n => { setVerifiedNow(v => ({ ...v, [user.id]: n || 0 })); fetchUsers() }} />
+        )}
+        {granted !== undefined && (
+          <div role="status" className="mt-4 rounded-xl border-2 border-navy bg-brand-teal/15 p-4 flex items-center gap-3">
+            <span className="text-3xl leading-none" aria-hidden="true">✅</span>
+            <div>
+              <p className="font-display font-extrabold text-navy">{user.first_name || 'This member'} is verified</p>
+              <p className="text-sm text-navy">{granted ? <>Got <b>{granted} 🍌</b> and the welcome email.</> : 'They already had a banana account, so no new bananas.'}</p>
+            </div>
+          </div>
+        )}
         <button onClick={() => setOpenUser(openUser === user.id ? null : user.id)}
           className="mt-3 text-navy/65 hover:text-navy text-xs font-bold transition-colors">
           {openUser === user.id ? '▾ Hide details' : '▸ Details'}
