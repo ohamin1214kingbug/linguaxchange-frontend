@@ -6,23 +6,24 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { COUNTRY_CODES, countryOptions, regionOf } from '../lib/countries.js'
 
-test('a missing nationality is Not given, an unknown one is Other', () => {
-  for (const missing of [undefined, null, '', '   ']) assert.equal(regionOf(missing), 'Not given')
-  assert.equal(regionOf('Atlantis'), 'Other')
+test('a missing or unknown nationality is Unknown', () => {
+  for (const missing of [undefined, null, '', '   ']) assert.equal(regionOf(missing), 'Unknown')
+  assert.equal(regionOf('Atlantis'), 'Unknown')
 })
 
 test('a stored nationality lands in its region, old free-text Korean included', () => {
-  assert.equal(regionOf('Spain'), 'Europe')
-  assert.equal(regionOf(' Spain '), 'Europe')
+  assert.equal(regionOf('Spain'), 'Spain')
+  assert.equal(regionOf(' Spain '), 'Spain')
+  assert.equal(regionOf('Germany'), 'Rest of Europe')
   assert.equal(regionOf('South Korea'), 'East Asia')
   assert.equal(regionOf('Korean'), 'East Asia')
 })
 
-// Other is for values that aren't a known country; a country members can
+// Unknown is for values that aren't a known country; a country members can
 // pick must never end up there. British Indian Ocean Territory did until
 // 2026-12-01.
 test('every country in the dropdown has a region', () => {
-  const unplaced = countryOptions('EN').map(o => o.value).filter(name => ['Other', 'Not given'].includes(regionOf(name)))
+  const unplaced = countryOptions('EN').map(o => o.value).filter(name => regionOf(name) === 'Unknown')
   assert.deepEqual(unplaced, [])
 })
 

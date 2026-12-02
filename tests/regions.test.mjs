@@ -4,11 +4,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { REGIONS, regionOfCode } from '../lib/regions.js'
+import { REGIONS, UNKNOWN, regionOfCode, regionOfTimezone } from '../lib/regions.js'
 
 test('the countries members actually come from land in the right region', () => {
   const expected = {
-    ES: 'Europe', DE: 'Europe', FR: 'Europe', IT: 'Europe', PT: 'Europe', GB: 'Europe',
+    ES: 'Spain', DE: 'Rest of Europe', FR: 'Rest of Europe', IT: 'Rest of Europe', PT: 'Rest of Europe', GB: 'Rest of Europe',
     KR: 'East Asia', JP: 'East Asia', CN: 'East Asia', IN: 'South and Southeast Asia', VN: 'South and Southeast Asia',
     TR: 'Middle East', KZ: 'Central Asia', US: 'North America', CA: 'North America',
     BR: 'Latin America', MX: 'Latin America', AR: 'Latin America', MA: 'Africa', AU: 'Oceania',
@@ -16,13 +16,24 @@ test('the countries members actually come from land in the right region', () => 
   for (const [code, region] of Object.entries(expected)) assert.equal(regionOfCode(code), region, code)
 })
 
-// A nationality that isn't a known country has no code and is Other. A member
-// with no nationality at all is Not given (lib/countries.js decides that
-// before a code is looked up), listed after Other.
-test('an unknown or missing code is Other; Other and Not given are listed last', () => {
-  assert.equal(regionOfCode(undefined), 'Other')
-  assert.equal(regionOfCode('ZZ'), 'Other')
-  assert.deepEqual(REGIONS.slice(-2), ['Other', 'Not given'])
+// A code we don't know, or none at all, is Unknown, listed last.
+test('an unknown or missing code is Unknown, listed last', () => {
+  assert.equal(regionOfCode(undefined), UNKNOWN)
+  assert.equal(regionOfCode('ZZ'), UNKNOWN)
+  assert.equal(REGIONS.at(-1), UNKNOWN)
+})
+
+// Members with no nationality are placed by time zone as a last resort.
+test('time zones land in the right region', () => {
+  const expected = {
+    'Europe/Madrid': 'Spain', 'Atlantic/Canary': 'Spain', 'Europe/Berlin': 'Rest of Europe', 'Europe/Istanbul': 'Middle East',
+    'America/New_York': 'North America', 'America/Indiana/Indianapolis': 'North America', 'America/Toronto': 'North America',
+    'America/Mexico_City': 'Latin America', 'America/Sao_Paulo': 'Latin America', 'Asia/Seoul': 'East Asia',
+    'Asia/Kolkata': 'South and Southeast Asia', 'Asia/Dubai': 'Middle East', 'Asia/Almaty': 'Central Asia',
+    'Africa/Lagos': 'Africa', 'Australia/Sydney': 'Oceania', 'Asia/Nowhere': UNKNOWN, 'UTC': UNKNOWN,
+  }
+  for (const [tz, region] of Object.entries(expected)) assert.equal(regionOfTimezone(tz), region, tz)
+  assert.equal(regionOfTimezone(null), UNKNOWN)
 })
 
 test('no country is listed under two regions', () => {
@@ -32,12 +43,12 @@ test('no country is listed under two regions', () => {
   assert.equal(new Set(codes).size, codes.length)
 })
 
-// The admin member list: one heading per region, in REGIONS order, empty
-// regions left out. A member whose region isn't in REGIONS would vanish from
+// The admin member list: one heading per region, biggest first, empty
+// regions left out and Unknown last. A member whose region isn't in REGIONS would vanish from
 // the list without any error, so every member has to come back out.
-import { countryOptions, groupByRegion } from '../lib/countries.js'
+import { countryOptions, groupByRegion, placeOf } from '../lib/countries.js'
 
-test('the admin list puts each member under their region, in order, empty regions left out', () => {
+test('the admin list puts each member under their region, biggest first, empty regions left out', () => {
   const members = [
     { id: 1, nationality: 'Spain' },
     { id: 2, nationality: null }, // Google signup, never asked
@@ -48,12 +59,22 @@ test('the admin list puts each member under their region, in order, empty region
     { id: 7, nationality: '' },
   ]
   assert.deepEqual(groupByRegion(members).map(([region, group]) => [region, group.map(m => m.id)]), [
-    ['Europe', [1, 6]],
     ['East Asia', [3, 5]],
-    ['Other', [4]],
-    ['Not given', [2, 7]],
+    ['Spain', [1]],
+    ['Rest of Europe', [6]],
+    ['Unknown', [2, 4, 7]],
   ])
   assert.deepEqual(groupByRegion([]), [])
+})
+
+// Google sign-ups have no nationality: their phone number, then their time
+// zone, places them, and the card says which one was used.
+test('a member with no nationality is placed by phone, then time zone', () => {
+  assert.deepEqual(placeOf({ nationality: 'Germany', phone_number: '+34612345678' }), { region: 'Rest of Europe', source: 'nationality' })
+  assert.deepEqual(placeOf({ nationality: null, phone_number: '+34612345678', timezone: 'Asia/Seoul' }), { region: 'Spain', source: 'phone' })
+  assert.deepEqual(placeOf({ nationality: '', phone_number: null, timezone: 'Europe/Madrid' }), { region: 'Spain', source: 'timezone' })
+  assert.deepEqual(placeOf({ nationality: 'Atlantis', phone_number: 'not a number', timezone: 'UTC' }), { region: 'Unknown', source: null })
+  assert.deepEqual(placeOf(), { region: 'Unknown', source: null })
 })
 
 test('no member vanishes from the admin list, whatever country they picked', () => {

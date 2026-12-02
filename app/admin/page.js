@@ -8,8 +8,11 @@ import { languageOptions, LEVELS, levelLabel } from '../../lib/languages'
 import { useLanguage } from '../../lib/i18n/LanguageContext'
 import { userCode } from '../../lib/userCode'
 import { nextSessionDate, lastSessionDate } from '../../lib/classSchedule'
-import { regionOf, groupByRegion } from '../../lib/countries'
-import { REGIONS } from '../../lib/regions'
+import { placeOf, groupByRegion } from '../../lib/countries'
+import { REGION_ICONS } from '../../lib/regions'
+// A member's region guessed from where they live, not their nationality
+// (lib/countries.js placeOf), says so on their card.
+const SOURCE_TAGS = { phone: '📱 from phone number', timezone: '🕒 from time zone' }
 import { getLocale } from '../../lib/i18n/locale'
 import Tabs from '../../components/Tabs'
 
@@ -616,10 +619,10 @@ export default function Admin() {
   const liveUsers = users.filter(u => !u.deleted_at)
   const statusOf = u => isSuspended(u) ? 'suspended' : 'active'
   const shownUsers = liveUsers.filter(u => matchesUserSearch(u)
-    && (!regionFilter || regionOf(u.nationality) === regionFilter)
+    && (!regionFilter || placeOf(u).region === regionFilter)
     && (!languageFilter || u.teach_language === languageFilter)
     && (!statusFilter || statusOf(u) === statusFilter))
-  // Members under a heading per region, in REGIONS order; empty regions are
+  // Members under a heading per region, biggest first; empty regions are
   // dropped. (There is no approval queue since 2026-11-19.)
   const membersByRegion = groupByRegion(shownUsers)
   const creditSearchResults = liveUsers.filter(u => matchesSearch(u, creditSearch))
@@ -679,7 +682,11 @@ export default function Admin() {
               {user.first_name?.[0]}{user.last_name?.[0]}
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-navy">{user.first_name} {user.last_name}</p>
+              <p className="font-bold text-navy">{user.first_name} {user.last_name}
+                {SOURCE_TAGS[placeOf(user).source] && (
+                  <span className="ml-2 align-middle text-[11px] font-bold border-2 border-navy/20 text-navy rounded-full px-2 py-0.5">{SOURCE_TAGS[placeOf(user).source]}</span>
+                )}
+              </p>
               <p className="text-navy/65 text-sm break-all">{user.email} · <span className="font-mono font-bold">{userCode(user.id)}</span></p>
               <p className="text-navy/65 text-xs">{facts.join(' · ')}</p>
             </div>
@@ -772,9 +779,9 @@ export default function Admin() {
               placeholder="Find a member by code, name, or email..." aria-label="Search members"
               className={`${FILTER} flex-1 min-w-48 px-4`}/>
             <select value={regionFilter} onChange={e => setRegionFilter(e.target.value)} aria-label="Region" className={FILTER}>
-              <option value="">All regions</option>
-              {REGIONS.map(region => (
-                <option key={region} value={region}>{region} ({liveUsers.filter(u => regionOf(u.nationality) === region).length})</option>
+              <option value="">All regions ({liveUsers.length})</option>
+              {groupByRegion(liveUsers).map(([region, group]) => (
+                <option key={region} value={region}>{REGION_ICONS[region]} {region} ({group.length})</option>
               ))}
             </select>
             <select value={languageFilter} onChange={e => setLanguageFilter(e.target.value)} aria-label="Language taught" className={FILTER}>
@@ -792,7 +799,7 @@ export default function Admin() {
               // <details>, not a useState toggle: the browser already has
               // this widget, keyboard and screen-reader behaviour included.
               <details key={region} open className="pt-2">
-                <summary className="font-display font-bold text-navy mb-3 cursor-pointer select-none marker:text-navy/50">🌍 {region} · {group.length}</summary>
+                <summary className="font-display font-bold text-navy mb-3 cursor-pointer select-none marker:text-navy/50">{REGION_ICONS[region]} {region} · {group.length}</summary>
                 <div className="space-y-4">{group.map(renderUser)}</div>
               </details>
             ))}
