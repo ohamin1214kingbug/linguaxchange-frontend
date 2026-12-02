@@ -56,6 +56,20 @@ test('12h or 24h follows the member\'s choice, otherwise the site language', () 
   assert.match(formatInTimezone(NOON_UTC, 'Asia/Seoul', '24h'), /21:00/)
 })
 
+// A 12h clock is not padded: languages whose own clock is 24h used to show
+// "09:00 pm". A 24h clock keeps its zero.
+test('a 12h time has no leading zero in any site language; a 24h one keeps it', () => {
+  for (const lang of ['EN', 'KO', 'ES', 'DE', 'PT', 'FR', 'IT']) {
+    setLocale(lang)
+    const shown = formatInTimezone(NOON_UTC, 'Asia/Seoul', '12h')
+    assert.match(shown, /(^|\D)9:00/, `${lang}: ${shown}`)
+    assert.doesNotMatch(shown, /09:00/, `${lang}: ${shown}`)
+  }
+  setLocale('EN')
+  assert.match(formatInTimezone('2026-12-01T00:05:00Z', 'UTC', '12h'), /12:05\sam/i)
+  assert.match(formatInTimezone(NOON_UTC, 'America/Los_Angeles', '24h'), /04:00/)
+})
+
 test('the month is written in the site language', () => {
   setLocale('EN')
   assert.match(formatInTimezone(NOON_UTC, 'Asia/Seoul'), /Dec/)
