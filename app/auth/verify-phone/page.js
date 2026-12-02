@@ -137,7 +137,7 @@ export default function VerifyPhone() {
         <h1 className="font-display font-extrabold text-navy text-3xl mt-3 mb-1">{t('auth.phoneTitleLast')} 🍌</h1>
         <p className="text-navy/65 text-sm mb-3">{t('auth.phoneMinute')}</p>
 
-        {error === 'auth.otpCountryBlocked' ? <CountryBlockedNotice phone={phone} email={blockedEmail} /> : error && (
+        {error === 'auth.otpCountryBlocked' ? <CountryBlockedNotice phone={phone} email={blockedEmail} onSkip={() => router.push(takeReturnPath())} /> : error && (
           <div className="bg-brand-red/10 text-brand-red border-2 border-brand-red/30 rounded-xl px-4 py-3 mb-4 text-sm font-medium">{t(error)}</div>
         )}
 

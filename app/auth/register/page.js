@@ -320,7 +320,7 @@ export default function Register() {
 
         <StepIndicator />
 
-        {error === 'auth.otpCountryBlocked' ? <CountryBlockedNotice phone={phone} email={blockedEmail} /> : error && (
+        {error === 'auth.otpCountryBlocked' ? <CountryBlockedNotice phone={phone} email={blockedEmail} onGoogle={handleGoogleLogin} /> : error && (
           <div className="bg-brand-red/10 text-brand-red border-2 border-brand-red/30 rounded-xl px-4 py-3 mb-4 text-sm font-medium">{t(error)}</div>
         )}
 
