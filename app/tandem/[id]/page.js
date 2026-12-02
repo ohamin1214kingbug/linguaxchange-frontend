@@ -74,6 +74,11 @@ export default function TandemChatPage() {
   const me = JSON.parse(localStorage.getItem('user') || 'null')
   const when = iso => formatInTimezone(iso, me?.timezone, me?.time_format)
   const other = data.other || {}
+  // The partner's own time when they live in another zone: people get the
+  // hour wrong across zones (owner, 2026-12-02).
+  const otherZone = other.timezone && me?.timezone && other.timezone !== me.timezone ? other.timezone : null
+  const theirs = iso => otherZone && t('tandem.theirTime', { time: formatInTimezone(iso, otherZone, me?.time_format), name: other.first_name || '', city: otherZone.split('/').pop().replace(/_/g, ' ') })
+  const mineTime = iso => otherZone ? `${when(iso)} ${t('tandem.yourTime')}` : when(iso)
   const tandem = data.tandem
   const langs = Object.fromEntries(languageOptions(t).map(l => [l.code, l]))
   const flag = code => langs[code]?.flag || code || ''
@@ -127,7 +132,8 @@ export default function TandemChatPage() {
 
         {callUpcoming && (
           <section className="bg-brand-green/20 border-2 border-navy rounded-2xl p-4">
-            <p className="font-bold text-navy">✅ {t('tandem.callAt', { time: when(tandem.agreed_time) })}</p>
+            <p className="font-bold text-navy">✅ {t('tandem.callAt', { time: mineTime(tandem.agreed_time) })}</p>
+            {otherZone && <p className="text-navy/80 text-sm mt-0.5">🌏 {theirs(tandem.agreed_time)}</p>}
             <p className="text-navy/80 text-sm mt-0.5">🎥 {videoOpen ? t('tandem.videoOpenNow') : t('tandem.videoOpensAt', { time: when(new Date(agreed - EARLY_MS).toISOString()) })}</p>
             {accepted && (videoOpen
               ? <a href={`/classroom/tandem?tandem=${id}`} className={`${PRIMARY} mt-2`}>🎥 {t('tandem.videoCall')}</a>
@@ -148,7 +154,8 @@ export default function TandemChatPage() {
                     {m.body}
                     {m.proposed_time && (
                       <div className="mt-1.5 pt-1.5 border-t border-navy/15">
-                        <span className="text-xs font-bold">🗓️ {t('reqchat.proposed')}: {when(m.proposed_time)}{isAgreed ? ` · ✅ ${t('tandem.agreedTag')}` : ''}</span>
+                        <span className="text-xs font-bold">🗓️ {t('reqchat.proposed')}: {mineTime(m.proposed_time)}{isAgreed ? ` · ✅ ${t('tandem.agreedTag')}` : ''}</span>
+                        {otherZone && <span className="block text-xs text-navy/70">🌏 {theirs(m.proposed_time)}</span>}
                         {data.open && !mine && !isAgreed && new Date(m.proposed_time).getTime() > now && (
                           <button type="button" disabled={busy} onClick={() => agree(m.id)} className={`${PRIMARY} mt-1.5 text-xs`}>{t('reqchat.accept')}</button>
                         )}
