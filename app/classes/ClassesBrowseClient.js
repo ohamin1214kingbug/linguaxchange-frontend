@@ -28,6 +28,12 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
   // the list of languages that have none.
   const [allUpcoming, setAllUpcoming] = useState(initialLanguage === 'all' && initialLevel === 'all' ? initialClasses : null)
   const [teacherOptions, setTeacherOptions] = useState([])
+  // Every open request, unfiltered: the chip counts on the Requests tab
+  // (they showed class counts, so Spanish read 0 with a Spanish request
+  // open; owner report 2026-12-03) and the red dot on that tab.
+  const [allRequests, setAllRequests] = useState(null)
+  // When each tab was last opened (localStorage), for its red dot.
+  const [seen, setSeen] = useState({})
   const [loading, setLoading] = useState(!serverFetched)
   const [tab, setTab] = useState(initialTab)
   const [justJoined, setJustJoined] = useState(null)
@@ -52,6 +58,12 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
   // Unfiltered, fetched once — used only to populate the teacher dropdown so
   // picking a teacher doesn't shrink the dropdown's own option list.
   useEffect(() => {
+    fetch(`${API}/api/class-requests`)
+      .then(res => res.json())
+      .then(data => setAllRequests(Array.isArray(data) ? data : []))
+      .catch(() => setAllRequests([]))
+    try { setSeen({ classes: localStorage.getItem('seenClassesAt'), requests: localStorage.getItem('seenRequestsAt') }) } catch {}
+
     fetch(`${API}/api/classes`)
       .then(res => res.json())
       .then(data => {
@@ -172,6 +184,12 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
       ?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [filter])
   const activeTab = tab
+  useEffect(() => {
+    if (activeTab !== 'classes' && activeTab !== 'requests') return
+    const now = new Date().toISOString()
+    try { localStorage.setItem(activeTab === 'classes' ? 'seenClassesAt' : 'seenRequestsAt', now) } catch {}
+    setSeen(s => ({ ...s, [activeTab]: now }))
+  }, [activeTab])
 
   // The level chips filter across every language at once, so they stay bare
   // CEFR until a language with its own exam (Korean, Japanese, Chinese) is
@@ -197,6 +215,15 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
 
   const counts = Object.fromEntries(LANG_CODES.map(c => [c, (allUpcoming || []).filter(cls => cls.language_code === c).length]))
   const emptyLangs = allUpcoming ? LANG_CODES.filter(c => counts[c] === 0) : []
+  // The chips count what the open tab lists: classes, or open requests.
+  // Writing feedback has no per-language count here, so it shows none.
+  const chipItems = activeTab === 'requests' ? allRequests : activeTab === 'classes' ? allUpcoming : null
+  const chipCounts = chipItems && Object.fromEntries(LANG_CODES.map(c => [c, chipItems.filter(x => x.language_code === c).length]))
+
+  // Red dot: something was added since the member last opened that tab
+  // (or, the first time, there is anything at all). Opening it clears it.
+  const newest = list => (list || []).reduce((max, x) => (x.created_at > max ? x.created_at : max), '')
+  const hasNew = { classes: newest(allUpcoming) > (seen.classes || ''), requests: newest(allRequests) > (seen.requests || '') }
   const PILL_SELECT = 'border-2 border-navy rounded-full px-3 py-2 text-sm font-bold text-navy bg-white focus:border-brand-red focus:outline-none'
 
   return (
@@ -230,8 +257,11 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
             ['requests', t('requests.tabRequests')],
             ['assignments', t('assignments.tab')]].map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`px-4 md:px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${tab === key ? 'bg-navy text-white' : 'text-navy/65 hover:text-navy'}`}>
+              className={`relative px-4 md:px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${tab === key ? 'bg-navy text-white' : 'text-navy/65 hover:text-navy'}`}>
               {label}
+              {tab !== key && hasNew[key] && (
+                <span className="absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-brand-red border-2 border-white" aria-label={t('classes.newHere')}/>
+              )}
             </button>
           ))}
         </div>
@@ -244,9 +274,9 @@ export default function ClassesBrowseClient({ initialClasses = [], serverFetched
             <button key={lang} data-lang-chip={lang} onClick={() => setFilter(lang)} aria-pressed={filter === lang}
               className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-bold border-2 whitespace-nowrap transition-colors ${filter === lang ? 'bg-navy text-white border-navy' : 'bg-white border-navy/15 text-navy hover:border-navy/40'}`}>
               {lang === 'all' ? t('classes.all') : `${LANGS[lang].flag} ${LANGS[lang].name}`}
-              {allUpcoming && (
+              {chipCounts && (
                 <span className={`ml-1.5 font-semibold ${filter === lang ? 'text-white/60' : 'text-navy/45'}`}>
-                  {lang === 'all' ? allUpcoming.length : counts[lang]}
+                  {lang === 'all' ? chipItems.length : chipCounts[lang]}
                 </span>
               )}
             </button>
