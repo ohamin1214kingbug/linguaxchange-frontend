@@ -5,7 +5,7 @@ import { useLanguage } from '../../../lib/i18n/LanguageContext'
 import LanguageSwitcher from '../../../components/LanguageSwitcher'
 import PhoneNumberField, { isValidPhoneNumber } from '../../../components/PhoneNumberField'
 import CountryBlockedNotice, { phoneCountry } from '../../../components/CountryBlockedNotice'
-import { takeReturnPath } from '../../../lib/auth'
+import { takeReturnPath, rememberReturnPath } from '../../../lib/auth'
 
 const API = ''
 
@@ -27,6 +27,9 @@ export default function VerifyPhone() {
   useEffect(() => {
     const stored = localStorage.getItem('token')
     if (!stored) {
+      // From the "One step left" email while signed out: come back here
+      // after signing in, not to the dashboard.
+      rememberReturnPath('/auth/verify-phone')
       router.replace('/auth/login')
       return
     }
