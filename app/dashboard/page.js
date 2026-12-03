@@ -129,7 +129,7 @@ export default function Dashboard() {
   // The member's own choice of mode; null until they pick, then remembered.
   const [modeChoice, setModeChoice] = useState(null)
   // /dashboard?tab=progress (the level check's "See my progress" link).
-  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'progress') setModeChoice('progress') }, [])
+  useEffect(() => { const tab = new URLSearchParams(window.location.search).get('tab'); if (tab === 'progress' || tab === 'chats') setModeChoice(tab) }, [])
   const chats = useChats()
   const [publicClasses, setPublicClasses] = useState([])
   const [requests, setRequests] = useState([])

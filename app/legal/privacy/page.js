@@ -7,7 +7,7 @@ export default function PrivacyPolicy() {
 
       <div className="max-w-2xl mx-auto px-4 md:px-8 py-12">
         <h1 className="font-display font-extrabold text-3xl text-navy mb-2">Privacy Policy</h1>
-        <p className="text-navy/65 text-sm mb-8">Last updated: November 17, 2026</p>
+        <p className="text-navy/65 text-sm mb-8">Last updated: December 4, 2026</p>
 
         <div className="space-y-6 text-navy/80 leading-relaxed">
           <p>GongbuLeng ("we", "us") connects people to teach and learn languages with each other. This policy explains what personal data we collect, why, how long we keep it, and how it&apos;s handled.</p>
@@ -50,7 +50,7 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="font-display font-bold text-xl text-navy mb-2">4. How long we keep it</h2>
             <ul className="list-disc pl-5 space-y-1">
-              <li>Chat messages are deleted 90 days after the chat closes (a class chat closes 24 hours after the class). Messages you delete yourself are removed for good after 30 days. Messages from a member with an open report against them are kept until the report is dealt with.</li>
+              <li>Chat messages are deleted 90 days after the chat closes (a class chat closes 24 hours after the class; a tandem chat closes when either partner ends the tandem). Messages you delete yourself are removed for good after 30 days. Messages from a member with an open report against them are kept until the report is dealt with.</li>
               <li>When you delete your account, your profile, photo, certificate, phone number, chat messages and notification settings are removed straight away. Bookings and banana transactions stay attached to an anonymous &quot;Deleted&quot; account, so other members&apos; records still add up.</li>
             </ul>
           </section>

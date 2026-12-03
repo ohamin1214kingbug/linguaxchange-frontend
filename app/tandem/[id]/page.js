@@ -7,15 +7,16 @@ import { useLanguage } from '../../../lib/i18n/LanguageContext'
 import { languageOptions, teachList } from '../../../lib/languages'
 import { formatInTimezone } from '../../../lib/timezone'
 import { TandemQuestion, TandemPaused } from '../../../components/TandemCallCards'
+import { markSeen } from '../../../lib/chatSeen'
+import { getLocale } from '../../../lib/i18n/locale'
 
 const POLL_MS = 8000
 const EARLY_MS = 10 * 60 * 1000
 const BUTTON = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-navy bg-white hover:bg-cream transition-colors'
 const PRIMARY = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-white bg-brand-red hover:bg-brand-red-dark transition-colors disabled:opacity-40'
 
-// One tandem's chat (backend routes/tandems.js). Temporary, like class
-// chats: 2 days after Accept (or "Meet again") to agree a time, then until
-// 1 day after the agreed call ends. Accepting the other partner's suggested
+// One tandem's chat (backend routes/tandems.js). Open for as long as the two
+// are partners (owner, 2026-12-04); "End tandem" closes it. Accepting the other partner's suggested
 // time makes it the call; the video call (/classroom/tandem?tandem=<id>)
 // opens 10 minutes before it.
 // ponytail: polling like the request chat; Realtime if chats get busy.
@@ -57,6 +58,7 @@ export default function TandemChatPage() {
         setData(d)
         if (d.messages.length) {
           lastId.current = d.messages.at(-1).id
+          markSeen('tandem', id, lastId.current)
           setMessages(m => [...m, ...d.messages.filter(n => !m.some(x => x.id === n.id))])
         }
       } catch {}
@@ -84,6 +86,11 @@ export default function TandemChatPage() {
   const otherZone = other.timezone && me?.timezone && other.timezone !== me.timezone ? other.timezone : null
   const theirs = iso => otherZone && t('tandem.theirTime', { time: formatInTimezone(iso, otherZone, me?.time_format), name: other.first_name || '', city: otherZone.split('/').pop().replace(/_/g, ' ') })
   const mineTime = iso => otherZone ? `${when(iso)} ${t('tandem.yourTime')}` : when(iso)
+  // The chat stays open for weeks, so each day gets a divider and each
+  // message its time, in the member's own zone.
+  const zone = me?.timezone || undefined
+  const dayOf = iso => new Intl.DateTimeFormat(getLocale(), { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso))
+  const timeOf = iso => new Intl.DateTimeFormat(getLocale(), { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: me?.time_format ? me.time_format === '12h' : undefined }).format(new Date(iso))
   const tandem = data.tandem
   const langs = Object.fromEntries(languageOptions(t).map(l => [l.code, l]))
   const flag = code => langs[code]?.flag || code || ''
@@ -113,10 +120,6 @@ export default function TandemChatPage() {
   const agree = async messageId => {
     const d = await call(`/api/tandems/${id}/agree`, { message_id: messageId })
     if (d) setData(x => ({ ...x, tandem: { ...x.tandem, ...d } }))
-  }
-  const again = async () => {
-    const d = await call(`/api/tandems/${id}/again`)
-    if (d) setData(x => ({ ...x, open: true, tandem: { ...x.tandem, ...d } }))
   }
   const end = async () => { if (await call(`/api/tandems/${id}/end`)) router.push('/tandem') }
   // Free until 1 hour before the call; later it counts like a missed call.
@@ -194,11 +197,15 @@ export default function TandemChatPage() {
         <section className="bg-white rounded-2xl border-2 border-navy shadow-[4px_4px_0_var(--color-navy)] p-5">
           <div ref={listRef} className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
             {messages.length === 0 && <p className="text-navy/65 text-sm">{t('tandem.chatEmpty')}</p>}
-            {messages.map(m => {
+            {messages.map((m, i) => {
               const mine = m.user_id === me?.id
               const isAgreed = m.proposed_time && m.proposed_time === tandem.agreed_time
+              const day = dayOf(m.created_at)
               return (
                 <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                  {(i === 0 || dayOf(messages[i - 1].created_at) !== day) && (
+                    <p className="self-center text-[11px] font-bold text-navy/55 bg-navy/5 rounded-full px-3 py-0.5 my-1">{day}</p>
+                  )}
                   {!mine && <span className="text-[11px] font-bold text-navy/65">{m.first_name}</span>}
                   <div className={`max-w-[85%] border-2 border-navy rounded-xl px-3 py-1.5 text-sm text-navy whitespace-pre-line break-words ${m.postponed_from ? 'bg-brand-yellow/20' : mine ? 'bg-brand-blue/15' : 'bg-white'}`}>
                     {m.postponed_from ? (
@@ -227,6 +234,7 @@ export default function TandemChatPage() {
                       </div>
                     )}
                   </div>
+                  <span className="text-[10px] text-navy/50 mt-0.5">{timeOf(m.created_at)}</span>
                 </div>
               )
             })}
@@ -246,14 +254,7 @@ export default function TandemChatPage() {
                 <button type="submit" disabled={!draft.trim() || busy}
                   className="bg-brand-red text-white border-2 border-navy rounded-full px-4 py-2 text-sm font-bold disabled:opacity-40">{t('chat.send')}</button>
               </div>
-              <p className="text-navy/55 text-xs">⏳ {t(tandem.agreed_time ? 'tandem.openUntilCall' : 'tandem.openUntilAgree', { time: when(tandem.chat_open_until) })}</p>
             </form>
-          ) : accepted ? (
-            <div className="mt-3 border-2 border-dashed border-navy rounded-xl p-3 bg-navy/5 text-sm text-navy">
-              🔒 {t('tandem.closedNote')}
-              <div className="mt-2"><button onClick={again} disabled={busy} className={PRIMARY}>🔁 {t('tandem.meetAgain')}</button></div>
-              <p className="text-navy/65 text-xs mt-2">{t('tandem.meetAgainNote', { name: other.first_name || '' })}</p>
-            </div>
           ) : <p className="text-navy/65 text-sm mt-3">{t('tandem.ended')}</p>}
           {error && <p className="text-brand-red text-xs font-bold mt-2">{t(error)}</p>}
           <p className="text-navy/55 text-xs mt-3">🔒 {t('tandem.chatPrivacy')} {t('chat.retention')}</p>

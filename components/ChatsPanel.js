@@ -58,14 +58,14 @@ export default function ChatList({ chats, user }) {
             const isNew = isUnread(c)
             return (
               <li key={`${c.type}-${c.id}`} className="flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-cream">
-                <span aria-hidden="true" className={`hidden sm:flex w-9 h-9 shrink-0 rounded-full border-2 border-navy items-center justify-center ${c.type === 'request' ? 'bg-brand-yellow/40' : 'bg-brand-blue/30'}`}>
-                  {c.type === 'request' ? '🙋' : '🎥'}
+                <span aria-hidden="true" className={`hidden sm:flex w-9 h-9 shrink-0 rounded-full border-2 border-navy items-center justify-center ${c.type === 'request' ? 'bg-brand-yellow/40' : c.type === 'tandem' ? 'bg-brand-teal/30' : 'bg-brand-blue/30'}`}>
+                  {c.type === 'request' ? '🙋' : c.type === 'tandem' ? '🤝' : '🎥'}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 font-bold text-navy text-sm">
                     <span className="truncate">{c.title}</span>
                     <span className="shrink-0 text-[10px] uppercase tracking-wide border border-navy rounded-full px-1.5">
-                      {t(c.type === 'request' ? 'chat.kindRequest' : 'chat.kindClass')}
+                      {t(c.type === 'request' ? 'chat.kindRequest' : c.type === 'tandem' ? 'chat.kindTandem' : 'chat.kindClass')}
                     </span>
                   </p>
                   {c.last && (
@@ -74,9 +74,11 @@ export default function ChatList({ chats, user }) {
                       {c.last.proposed_time ? ` · 🗓️ ${when(c.last.proposed_time)}` : ''}
                     </p>
                   )}
-                  <p className="text-navy/65 text-xs">
-                    {c.type === 'request' ? `⏳ ${t('reqchat.openUntil', { date: when(c.closes_at) })}` : t('chat.classAt', { date: when(c.session_date) })}
-                  </p>
+                  {(c.type !== 'tandem' || c.next_call) && <p className="text-navy/65 text-xs">
+                    {c.type === 'request' ? `⏳ ${t('reqchat.openUntil', { date: when(c.closes_at) })}`
+                      : c.type === 'tandem' ? `🗓️ ${t('tandem.callAt', { time: when(c.next_call) })}`
+                        : t('chat.classAt', { date: when(c.session_date) })}
+                  </p>}
                 </div>
                 <div className="shrink-0 flex flex-col items-end gap-1">
                   {c.last && (
