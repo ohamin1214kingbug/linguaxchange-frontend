@@ -10,6 +10,7 @@ import { formatInTimezone } from '../../lib/timezone'
 import { userCode } from '../../lib/userCode'
 import SegmentedTabs from '../../components/SegmentedTabs'
 import { InterestChips } from '../../components/Interests'
+import { TandemPaused } from '../../components/TandemCallCards'
 
 const CARD = 'bg-white rounded-2xl border-2 border-navy shadow-[4px_4px_0_var(--color-navy)] p-4'
 const PRIMARY = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-4 py-1.5 text-sm font-bold text-white bg-brand-red hover:bg-brand-red-dark transition-colors disabled:opacity-40'
@@ -151,6 +152,8 @@ function Partners({ t, lang, router }) {
 
   return (
     <>
+      {/* Paused for missed calls (Phase 2, backend utils/tandemOutcomes.js). */}
+      {data.paused_until && <TandemPaused until={data.paused_until} />}
       {/* The 3 steps follow the member (owner, 2026-11-29): done steps get
           a ✓, the current one is highlighted, later ones are faded. They
           replace the explainer boxes and the separate switch card. */}

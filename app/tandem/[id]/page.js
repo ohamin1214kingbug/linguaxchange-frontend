@@ -6,6 +6,7 @@ import Navbar from '../../../components/Navbar'
 import { useLanguage } from '../../../lib/i18n/LanguageContext'
 import { languageOptions, teachList } from '../../../lib/languages'
 import { formatInTimezone } from '../../../lib/timezone'
+import { TandemQuestion, TandemPaused } from '../../../components/TandemCallCards'
 
 const POLL_MS = 8000
 const EARLY_MS = 10 * 60 * 1000
@@ -29,6 +30,10 @@ export default function TandemChatPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  // Postpone form (Phase 2): new time and an optional reason.
+  const [postponing, setPostponing] = useState(false)
+  const [newTime, setNewTime] = useState('')
+  const [reason, setReason] = useState('')
   const [now, setNow] = useState(0)
   const lastId = useRef(0)
   const listRef = useRef(null)
@@ -114,6 +119,16 @@ export default function TandemChatPage() {
     if (d) setData(x => ({ ...x, open: true, tandem: { ...x.tandem, ...d } }))
   }
   const end = async () => { if (await call(`/api/tandems/${id}/end`)) router.push('/tandem') }
+  // Free until 1 hour before the call; later it counts like a missed call.
+  const lateToPostpone = agreed && agreed - now < 60 * 60 * 1000
+  const postpone = async () => {
+    if (!newTime) return
+    const d = await call(`/api/tandems/${id}/postpone`, { proposed_time: new Date(newTime).toISOString(), reason })
+    if (!d) return
+    setPostponing(false); setNewTime(''); setReason('')
+    setData(x => ({ ...x, open: true, tandem: { ...x.tandem, agreed_time: null, chat_open_until: d.until || x.tandem.chat_open_until } }))
+    if (d.message) { lastId.current = Math.max(lastId.current, d.message.id); setMessages(m => [...m, d.message]) }
+  }
 
   return (
     <main className="min-h-screen bg-cream">
@@ -130,14 +145,49 @@ export default function TandemChatPage() {
           </div>
         </section>
 
+        {data.paused_until && <TandemPaused until={data.paused_until} />}
+        {data.question && (
+          <section className="bg-white rounded-2xl border-2 border-navy shadow-[4px_4px_0_var(--color-navy)] p-5">
+            <TandemQuestion key={data.question.call_id} question={data.question} name={other.first_name || ''} partnerId={other.id}
+              onDone={() => setData(x => ({ ...x, question: null }))}/>
+          </section>
+        )}
+
         {callUpcoming && (
           <section className="bg-brand-green/20 border-2 border-navy rounded-2xl p-4">
             <p className="font-bold text-navy">✅ {t('tandem.callAt', { time: mineTime(tandem.agreed_time) })}</p>
             {otherZone && <p className="text-navy/80 text-sm mt-0.5">🌏 {theirs(tandem.agreed_time)}</p>}
             <p className="text-navy/80 text-sm mt-0.5">🎥 {videoOpen ? t('tandem.videoOpenNow') : t('tandem.videoOpensAt', { time: when(new Date(agreed - EARLY_MS).toISOString()) })}</p>
-            {accepted && (videoOpen
-              ? <a href={`/classroom/tandem?tandem=${id}`} className={`${PRIMARY} mt-2`}>🎥 {t('tandem.videoCall')}</a>
-              : <span className={`${PRIMARY} mt-2 opacity-40 cursor-not-allowed`} aria-disabled="true">🎥 {t('tandem.videoCall')}</span>)}
+            {accepted && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {videoOpen
+                  ? <a href={`/classroom/tandem?tandem=${id}`} className={PRIMARY}>🎥 {t('tandem.videoCall')}</a>
+                  : <span className={`${PRIMARY} opacity-40 cursor-not-allowed`} aria-disabled="true">🎥 {t('tandem.videoCall')}</span>}
+                {agreed > now && !postponing && (
+                  <button type="button" onClick={() => setPostponing(true)} className={BUTTON}>🗓️ {t('tandem.postpone')}</button>
+                )}
+              </div>
+            )}
+            {postponing && agreed > now && (
+              <div className="mt-3 bg-white border-2 border-navy rounded-xl p-4">
+                <p className="font-bold text-navy text-sm">{t('tandem.postponeTitle', { name: other.first_name || '' })}</p>
+                <p className={`text-xs mb-3 ${lateToPostpone ? 'text-brand-red font-bold' : 'text-navy/65'}`}>
+                  {lateToPostpone ? t('tandem.postponeLateNote') : t('tandem.postponeNote', { name: other.first_name || '' })}
+                </p>
+                <label className="block text-xs font-bold text-navy mb-1">{t('tandem.postponeNewTime')}
+                  <input type="datetime-local" value={newTime} onChange={e => setNewTime(e.target.value)}
+                    className="block mt-1 border-2 border-navy/20 rounded-full px-3 py-1.5 bg-white text-sm font-normal"/>
+                </label>
+                <textarea value={reason} onChange={e => setReason(e.target.value)} rows={2} maxLength={300} placeholder={t('tandem.postponeReason')}
+                  className="w-full border-2 border-navy/20 rounded-xl px-3 py-2 text-sm resize-none my-2 focus:border-brand-red focus:outline-none"/>
+                <div className="flex gap-2 flex-wrap items-center">
+                  <button type="button" onClick={postpone} disabled={!newTime || busy} className={PRIMARY}>
+                    {lateToPostpone ? t('tandem.postponeAnyway') : t('tandem.postponeSend', { name: other.first_name || '' })}
+                  </button>
+                  <button type="button" onClick={() => setPostponing(false)} className="text-navy/65 text-sm font-bold underline px-2">{t('tandem.cancel')}</button>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -150,15 +200,30 @@ export default function TandemChatPage() {
               return (
                 <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   {!mine && <span className="text-[11px] font-bold text-navy/65">{m.first_name}</span>}
-                  <div className={`max-w-[85%] border-2 border-navy rounded-xl px-3 py-1.5 text-sm text-navy whitespace-pre-line break-words ${mine ? 'bg-brand-blue/15' : 'bg-white'}`}>
-                    {m.body}
-                    {m.proposed_time && (
+                  <div className={`max-w-[85%] border-2 border-navy rounded-xl px-3 py-1.5 text-sm text-navy whitespace-pre-line break-words ${m.postponed_from ? 'bg-brand-yellow/20' : mine ? 'bg-brand-blue/15' : 'bg-white'}`}>
+                    {m.postponed_from ? (
+                      <>
+                        <span className="block font-bold">🗓️ {t('tandem.postponeAsked')}</span>
+                        <span className="block text-xs"><span className="line-through text-navy/55">{when(m.postponed_from)}</span> → <b>{mineTime(m.proposed_time)}</b></span>
+                        {m.body !== '🗓️' && <span className="block italic text-navy/75">"{m.body}"</span>}
+                      </>
+                    ) : m.body}
+                    {m.proposed_time && !m.postponed_from && (
                       <div className="mt-1.5 pt-1.5 border-t border-navy/15">
                         <span className="text-xs font-bold">🗓️ {t('reqchat.proposed')}: {mineTime(m.proposed_time)}{isAgreed ? ` · ✅ ${t('tandem.agreedTag')}` : ''}</span>
                         {otherZone && <span className="block text-xs text-navy/70">🌏 {theirs(m.proposed_time)}</span>}
                         {data.open && !mine && !isAgreed && new Date(m.proposed_time).getTime() > now && (
                           <button type="button" disabled={busy} onClick={() => agree(m.id)} className={`${PRIMARY} mt-1.5 text-xs`}>{t('reqchat.accept')}</button>
                         )}
+                      </div>
+                    )}
+                    {m.postponed_from && (
+                      <div className="mt-1.5 pt-1.5 border-t border-navy/15">
+                        {isAgreed ? <span className="text-xs font-bold">✅ {t('tandem.agreedTag')}</span>
+                          : data.open && !mine && new Date(m.proposed_time).getTime() > now && (<>
+                            <button type="button" disabled={busy} onClick={() => agree(m.id)} className={`${PRIMARY} text-xs`}>✓ {t('tandem.postponeAccept')}</button>
+                            <span className="block text-navy/55 text-[11px] mt-1">{t('tandem.postponeOther')}</span>
+                          </>)}
                       </div>
                     )}
                   </div>

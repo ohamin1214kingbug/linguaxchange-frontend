@@ -6,7 +6,8 @@ import Navbar from '../../components/Navbar'
 import Tabs from '../../components/Tabs'
 import { hasFinished } from '../../lib/classSchedule'
 import RatingForm from '../../components/RatingForm'
-import SharedClassCard from '../../components/ClassCard'
+import SharedClassCard, { dateParts } from '../../components/ClassCard'
+import { TandemQuestion } from '../../components/TandemCallCards'
 import { getLocale } from '../../lib/i18n/locale'
 import { FLAGS } from '../../lib/languages'
 
@@ -368,6 +369,103 @@ function Timeline({ groups, render }) {
 }
 
 const BUTTON = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-3 py-1 text-sm font-bold text-navy bg-white hover:bg-cream transition-colors'
+const RED_BUTTON = 'inline-flex items-center gap-1.5 border-2 border-navy rounded-full px-3 py-1 text-sm font-bold text-white bg-brand-red hover:bg-brand-red-dark transition-colors'
+
+// Tandem Phase 2: one card per tandem call (GET /api/tandems/history),
+// drawn like the class cards. Statuses come from backend
+// utils/tandemOutcomes.js statusFor; a waiting question opens its card.
+const TANDEM_TONE = {
+  met: 'text-brand-teal-dark font-bold', met_other: 'text-brand-teal-dark font-bold',
+  partner_missed: 'text-brand-red font-bold', you_missed: 'text-brand-red font-bold', you_postponed_late: 'text-brand-red font-bold',
+  postponed: 'text-navy/70 font-bold', not_met: 'text-navy/70 font-bold', pending: 'text-amber-700 font-bold',
+}
+
+function TandemCalls({ calls, user, t, onAnswered }) {
+  const [openId, setOpenId] = useState(undefined)
+  const locale = getLocale()
+  const met = calls.filter(c => c.status === 'met' || c.status === 'met_other')
+  const stats = [
+    [met.length, t('history.statCalls')],
+    [t('history.hoursShort', { n: Math.round(met.reduce((sum, c) => sum + (c.minutes || 60), 0) / 6) / 10 }), t('history.statPractised')],
+    [new Set(calls.map(c => c.other.id)).size, t('history.statPartners')],
+  ]
+  const isOpen = c => (openId === undefined ? Boolean(c.question) || c.id === calls[0]?.id : openId === c.id)
+  return (<>
+    <div className="grid grid-cols-3 gap-3 mb-6">
+      {stats.map(([value, label]) => (
+        <div key={label} className="bg-white rounded-2xl border-2 border-navy shadow-[3px_3px_0_var(--color-navy)] py-3 px-2 text-center">
+          <p className="font-display font-extrabold text-xl md:text-2xl text-navy leading-tight">{value}</p>
+          <p className="text-navy/65 text-xs font-semibold">{label}</p>
+        </div>
+      ))}
+    </div>
+    <Timeline groups={byMonth(calls, c => c.starts_at, locale)} render={c => {
+      const when = dateParts(c.starts_at, { timezone: user?.timezone, timeFormat: user?.time_format, locale })
+      const name = c.other.first_name || ''
+      const open = isOpen(c)
+      const status = c.question ? 'pending' : c.status
+      const label = c.question ? `❓ ${t('history.tWaiting')}` : t(`history.t_${c.status}`, { name })
+      const happened = c.status === 'met' || c.status === 'met_other'
+      return (
+        <div key={c.id} className="relative">
+          <span aria-hidden="true" className={`absolute -left-[31px] md:-left-[35px] top-6 w-[18px] h-[18px] rounded-full border-[3px] border-navy ${happened ? 'bg-brand-yellow' : 'bg-white'}`}/>
+          <div className={open ? 'rounded-2xl outline outline-[3px] outline-brand-yellow outline-offset-[3px]' : ''}>
+            <div className="bg-white rounded-2xl p-4 md:p-5 border-2 border-navy shadow-[4px_4px_0_var(--color-navy)]">
+              <div className="flex gap-3 md:gap-4 items-start">
+                <div className="w-16 md:w-[72px] shrink-0 border-2 border-navy rounded-xl bg-brand-yellow/20 text-center py-1.5">
+                  <p className="text-[11px] font-bold uppercase text-navy">{when.weekday}</p>
+                  <p className="font-display font-extrabold text-2xl md:text-3xl text-navy leading-none">{when.day}</p>
+                  <p className="text-[11px] font-bold text-navy mt-0.5">{when.time}</p>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="bg-brand-purple/15 text-navy px-2 py-0.5 rounded-full text-xs font-bold border border-brand-purple/40">
+                      🤝 {t('history.tandemLabel')} · {[c.other.teach_language, ...(c.other.teach_languages || [])].filter((l, i, a) => l && a.indexOf(l) === i).map(l => FLAGS[l]).join(' ')}
+                    </span>
+                    <span className="text-navy/55 text-xs font-medium">{c.minutes} {t('classes.min')}</span>
+                  </div>
+                  <a href={`/tandem/${c.tandem_id}`} className="inline-flex items-center gap-2.5 mt-3 group">
+                    <span className="w-12 h-12 rounded-full border-2 border-navy bg-brand-yellow/30 overflow-hidden flex items-center justify-center font-display font-extrabold text-navy text-lg shrink-0">
+                      {c.other.photo_url ? <img src={c.other.photo_url} alt="" className="w-full h-full object-cover"/> : (name || '?')[0]}
+                    </span>
+                    <span className="font-bold text-navy text-sm group-hover:text-brand-red transition-colors">{name}</span>
+                  </a>
+                  <div className="flex items-center justify-between gap-3 mt-2.5 flex-wrap">
+                    <p className={`text-sm ${TANDEM_TONE[status] || 'text-navy/70'}`}>{label}</p>
+                    <button type="button" onClick={() => setOpenId(open ? null : c.id)} aria-expanded={open}
+                      className="text-navy text-sm font-bold underline decoration-2 underline-offset-4">
+                      {open ? `▴ ${t('history.hide')}` : `▾ ${t('history.details')}`}
+                    </button>
+                  </div>
+                  {open && (
+                    <div className="border-t-2 border-dashed border-navy/15 mt-3 pt-3 space-y-3">
+                      {c.question && <TandemQuestion question={{ call_id: c.id, kind: c.question }} name={name} partnerId={c.other.id} onDone={onAnswered}/>}
+                      {c.my_rating && (
+                        <div className="flex items-center gap-2 text-sm flex-wrap">
+                          <span className="text-brand-teal-dark font-bold">{t('history.yourRating')}</span>
+                          <span className="text-lg leading-none">{[1, 2, 3, 4, 5].map(i => <span key={i} className={c.my_rating >= i ? 'text-brand-yellow' : 'text-navy/50'}>★</span>)}</span>
+                          {c.my_comment && <span className="text-navy/65 italic break-words">"{c.my_comment}"</span>}
+                        </div>
+                      )}
+                      {c.status === 'partner_missed' && <p className="text-navy text-sm">{t('history.tPartnerMissedNote', { name })}</p>}
+                      <div className="flex flex-wrap gap-2">
+                        {c.status === 'partner_missed'
+                          ? <a href="/tandem" className={RED_BUTTON}>🔍 {t('history.findPartner')}</a>
+                          : <a href={`/tandem/${c.tandem_id}`} className={RED_BUTTON}>🔁 {t('tandem.meetAgain')}</a>}
+                        <a href={`/tandem/${c.tandem_id}`} className={BUTTON}>💬 {t('tandem.openChat')}</a>
+                        <a href={`/teachers/${c.other.id}#report`} className={BUTTON}>🚩 {t('teacher.report')}</a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    }}/>
+  </>)
+}
 
 export default function History() {
   const router = useRouter()
@@ -380,6 +478,7 @@ export default function History() {
   const [feedbackBySession, setFeedbackBySession] = useState({})
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('taken')
+  const [tandemCalls, setTandemCalls] = useState([])
   const [reviews, setReviews] = useState({})
   // Which card is open, per tab. undefined = the default (the newest one).
   const [openTaken, setOpenTaken] = useState(undefined)
@@ -396,6 +495,9 @@ export default function History() {
         .sort((a, b) => new Date(b.class_sessions.session_date) - new Date(a.class_sessions.session_date))))
       .catch(() => {})
   }
+
+  const loadTandemCalls = () => fetch(`${API}/api/tandems/history`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+    .then(r => r.json()).then(d => setTandemCalls(Array.isArray(d) ? d : [])).catch(() => {})
 
   // The same call the dashboard makes; the teacher is paid by it.
   const confirmAttendance = async (enrollmentId) => {
@@ -421,7 +523,9 @@ export default function History() {
     const me = JSON.parse(stored)
     setUser(me)
     // /history?tab=taught opens that tab; the dashboard's rating links use it.
-    if (new URLSearchParams(window.location.search).get('tab') === 'taught') setTab('taught')
+    const askedTab = new URLSearchParams(window.location.search).get('tab')
+    if (askedTab === 'taught' || askedTab === 'tandems') setTab(askedTab)
+    loadTandemCalls()
 
     const headers = { Authorization: `Bearer ${token}` }
 
@@ -476,7 +580,8 @@ export default function History() {
                 classes you'd taken. */}
             <Tabs active={tab} onChange={setTab} tabs={[
               { key: 'taken', label: `${t('history.taken')} (${taken.length})` },
-              { key: 'taught', label: `${t('history.taught')} (${taught.length})` }
+              { key: 'taught', label: `${t('history.taught')} (${taught.length})` },
+              { key: 'tandems', label: `${t('history.tandems')} (${tandemCalls.length})` },
             ]} />
 
             {notice && (
@@ -537,6 +642,10 @@ export default function History() {
                 )
               }}/>
             </>))}
+
+            {tab === 'tandems' && (tandemCalls.length === 0 ? (
+              <p className="bg-white rounded-2xl p-6 border-2 border-navy text-navy/65 text-sm">{t('history.noneTandems')} <a href="/tandem" className="font-bold underline">{t('tandem.title')} →</a></p>
+            ) : <TandemCalls calls={tandemCalls} user={user} t={t} onAnswered={loadTandemCalls}/>)}
 
             {tab === 'taught' && (taught.length === 0 ? (
               <p className="bg-white rounded-2xl p-6 border-2 border-navy text-navy/65 text-sm">{t('history.noneTaught')}</p>
