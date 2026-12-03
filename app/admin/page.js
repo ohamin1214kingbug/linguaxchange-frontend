@@ -617,11 +617,19 @@ export default function Admin() {
   // Every other route already filters on deleted_at — public search, public
   // profiles, login, the report pickers. This list was the one that did not.
   const liveUsers = users.filter(u => !u.deleted_at)
-  const statusOf = u => isSuspended(u) ? 'suspended' : 'active'
+  // The status filter: account state, or phone state (owner, 2026-12-04).
+  // "Verified by hand" is a verified member with no number stored.
+  const STATUS = {
+    active: u => !isSuspended(u),
+    suspended: u => isSuspended(u),
+    phone: u => u.phone_verified !== false && Boolean(u.phone_number),
+    by_hand: u => u.phone_verified !== false && !u.phone_number,
+    no_phone: u => u.phone_verified === false,
+  }
   const shownUsers = liveUsers.filter(u => matchesUserSearch(u)
     && (!regionFilter || placeOf(u).region === regionFilter)
     && (!languageFilter || u.teach_language === languageFilter)
-    && (!statusFilter || statusOf(u) === statusFilter))
+    && (!statusFilter || STATUS[statusFilter](u)))
   // Members under a heading per region, biggest first; empty regions are
   // dropped. (There is no approval queue since 2026-11-19.)
   const membersByRegion = groupByRegion(shownUsers)
@@ -789,9 +797,10 @@ export default function Admin() {
               {languageOptions(t).map(l => <option key={l.code} value={l.code}>{l.flag} {l.name}</option>)}
             </select>
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label="Status" className={FILTER}>
-              <option value="">Any status</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
+              <option value="">Any status ({liveUsers.length})</option>
+              {[['active', 'Active'], ['suspended', 'Suspended'], ['phone', '📱 Phone verified'], ['by_hand', '✋ Verified by hand'], ['no_phone', '⚠️ No phone yet']].map(([key, label]) => (
+                <option key={key} value={key}>{label} ({liveUsers.filter(STATUS[key]).length})</option>
+              ))}
             </select>
           </div>
           <div className="space-y-4">
