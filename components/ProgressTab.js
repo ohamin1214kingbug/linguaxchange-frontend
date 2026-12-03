@@ -43,7 +43,11 @@ function LanguageCard({ code, data, setStudy, profile, classes, t }) {
   const checks = data.checks.filter(c => c.language_code === code)
   const last = checks[0]
   const stated = profile?.learn_details?.[code]?.level
-  const current = last?.level || (GUIDE_LEVELS.includes(stated) ? stated : 'A1')
+  // A level the member picked beats an older level check; a newer check wins.
+  const picked = data.study?.[code]?.level
+  const usePick = Boolean(picked) && (!last || new Date(picked.at) > new Date(last.created_at))
+  const shown = usePick ? picked.level : last?.level
+  const current = shown || (GUIDE_LEVELS.includes(stated) ? stated : 'A1')
   const guideLevel = GUIDE_LEVELS.includes(current) ? current : 'B2'
   const goal = LEVELS[Math.min(LEVELS.indexOf(current) + 1, LEVELS.length - 1)]
   const [outline, setOutline] = useState({ can: [], topics: [] })
@@ -55,8 +59,8 @@ function LanguageCard({ code, data, setStudy, profile, classes, t }) {
 
   const mine = data.study?.[code]?.[guideLevel] || {}
   const ticked = new Set(mine.can || [])
-  const save = async (kind, index, value) => {
-    const res = await fetch('/api/progress/study', { method: 'PUT', headers: auth(), body: JSON.stringify({ language_code: code, level: guideLevel, kind, index, value }) })
+  const save = async (kind, index, value, level = guideLevel) => {
+    const res = await fetch('/api/progress/study', { method: 'PUT', headers: auth(), body: JSON.stringify({ language_code: code, level, kind, index, value }) })
     const d = await res.json().catch(() => ({}))
     if (res.ok && d.study) setStudy(d.study)
   }
@@ -77,27 +81,29 @@ function LanguageCard({ code, data, setStudy, profile, classes, t }) {
       <div className="flex justify-between items-start gap-3 flex-wrap">
         <div>
           <p className="font-display font-extrabold text-2xl text-navy">{lang?.flag} {lang?.name || code}</p>
-          <p className="text-navy/65 text-sm">{t('progress.goal', { level: goal })} · {last ? t('progress.lastCheck', { date: date(last.created_at) }) : t('progress.noCheck')}</p>
+          <p className="text-navy/65 text-sm">{t('progress.goal', { level: goal })} · {last ? t('progress.lastCheck', { date: date(last.created_at) }) : t('progress.noCheck')}{usePick && last ? ` · ${t('progress.checkSaid', { level: last.level })}` : ''}</p>
         </div>
-        <div className={`border-2 border-navy rounded-xl px-4 py-2 text-center ${last ? 'bg-brand-blue/10' : 'bg-white'}`}>
-          <p className="font-display font-extrabold text-2xl text-navy leading-none">{last?.level || '?'}</p>
-          <p className="text-[11px] font-bold text-navy/60">{last ? t('progress.levelNow') : t('progress.notChecked')}</p>
+        <div className={`border-2 border-navy rounded-xl px-4 py-2 text-center ${shown ? 'bg-brand-blue/10' : 'bg-white'}`}>
+          <p className="font-display font-extrabold text-2xl text-navy leading-none">{shown || '?'}</p>
+          <p className="text-[11px] font-bold text-navy/60">{usePick ? t('progress.youPicked') : last ? t('progress.levelNow') : t('progress.notChecked')}</p>
         </div>
       </div>
 
-      <div className="flex mt-5 mb-1" aria-hidden="true">
+      <div className="flex mt-5 mb-1" role="group" aria-label={t('progress.pickHint')}>
         {GUIDE_LEVELS.map(lv => {
-          const i = LEVELS.indexOf(lv), c = LEVELS.indexOf(last?.level || '')
-          const state = !last ? '' : i < c ? 'done' : i === c ? 'now' : lv === goal ? 'goal' : ''
+          const i = LEVELS.indexOf(lv), c = LEVELS.indexOf(shown || '')
+          const state = !shown ? '' : i < c ? 'done' : i === c ? 'now' : lv === goal ? 'goal' : ''
           return (
-            <div key={lv} className="flex-1 text-center relative">
+            <button type="button" key={lv} onClick={() => lv !== shown && save('level', 0, null, lv)} aria-pressed={lv === shown}
+              className="flex-1 text-center relative cursor-pointer group">
               <span className={`block h-2 ${state === 'done' || state === 'now' ? 'bg-brand-teal' : 'bg-navy/10'}`}/>
               <span className={`absolute left-1/2 -translate-x-1/2 -top-1.5 w-5 h-5 rounded-full border-[3px] border-navy ${state === 'done' ? 'bg-brand-teal' : state === 'now' ? 'bg-brand-yellow' : 'bg-white'} ${state === 'goal' ? 'border-dashed' : ''}`}/>
-              <p className="text-xs font-extrabold text-navy mt-3">{lv}{state === 'goal' ? ' 🎯' : ''}</p>
-            </div>
+              <p className="text-xs font-extrabold text-navy mt-3 group-hover:underline">{lv}{state === 'goal' ? ' 🎯' : ''}</p>
+            </button>
           )
         })}
       </div>
+      <p className="text-[11px] text-navy/50 text-center">{t('progress.pickHint')}</p>
 
       {last && Object.keys(last.per_level || {}).length > 0 && (
         <div className="mt-4 pt-3 border-t-2 border-dashed border-navy/10">
