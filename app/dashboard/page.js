@@ -17,6 +17,7 @@ import InterestsCard from '../../components/InterestsCard'
 import TandemCard from '../../components/TandemCard'
 import ShareClass from '../../components/ShareClass'
 import TeachNudge from '../../components/TeachNudge'
+import FirstClassOffer from '../../components/FirstClassOffer'
 import ClassCard, { nextSession } from '../../components/ClassCard'
 import { isUnread } from '../../lib/chatSeen'
 import { nextSessionDate, hasFinished } from '../../lib/classSchedule'
@@ -529,6 +530,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        <FirstClassOffer variant="dashboard" />
         <InterestsCard profile={profile} />
         <SurveyCard />
         <TandemCard />

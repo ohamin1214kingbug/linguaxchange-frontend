@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { setTandemOpen } from '../../components/TandemSwitch'
 import { userCode } from '../../lib/userCode'
+import FirstClassOffer from '../../components/FirstClassOffer'
 import { countryOptions } from '../../lib/countries'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -267,6 +268,8 @@ export default function WelcomePage() {
               <p className="font-display font-extrabold text-5xl text-navy text-center mt-3">🍌 {bananas}</p>
               <p className="text-navy/65 text-sm text-center">{t('welcome.doneBananas')}</p>
             </>)}
+            {/* First-class bonus: post within 7 days, +1 banana (2026-12-03). */}
+            <FirstClassOffer variant="welcome" onPosted={n => setBananas(b => (b ?? 0) + n)} />
             {/* Plan 6: the invite reward, one line (2026-11-19). */}
             <p className="bg-brand-coral/15 border-2 border-navy rounded-xl px-3 py-2 mt-4 text-sm text-navy">
               💌 <b>{t('invite.welcomeTitle')}</b> {t('invite.welcomeNote')}{' '}

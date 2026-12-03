@@ -17,6 +17,7 @@ export default function CreateClass() {
   const [dateTimeError, setDateTimeError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [firstBonus, setFirstBonus] = useState(0)
   const [publishedImmediately, setPublishedImmediately] = useState(false)
   const [form, setForm] = useState({
     title: '',
@@ -201,6 +202,7 @@ export default function CreateClass() {
           }).catch(() => {})
         }
         setPublishedImmediately(data.status === 'approved')
+        setFirstBonus(data.first_class_bonus || 0)
         setSuccess(true)
       }
     } catch (err) {
@@ -216,6 +218,7 @@ export default function CreateClass() {
           <div className="text-5xl mb-4">🎉</div>
           <h1 className="font-display font-extrabold text-navy text-2xl mb-2">{publishedImmediately ? t('classes.classPublished') : t('classes.classSubmitted')}</h1>
           <p className="text-navy/65 mb-6">{publishedImmediately ? t('classes.publishedText') : t('classes.pendingApprovalText')}</p>
+          {firstBonus > 0 && <p className="bg-brand-yellow/20 border-2 border-navy rounded-xl px-4 py-2 mb-6 font-bold text-navy">{t('firstClass.bonusAdded')}</p>}
           <div className="flex gap-3 justify-center">
             <a href="/classes" className="bg-brand-red text-white px-6 py-3 rounded-full font-bold border-2 border-navy">{t('classes.browseClasses')}</a>
             <a href="/dashboard" className="border-2 border-navy text-navy px-6 py-3 rounded-full font-bold hover:bg-navy hover:text-white transition-colors">{t('common.dashboard')}</a>
