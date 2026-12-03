@@ -19,6 +19,7 @@ import ShareClass from '../../components/ShareClass'
 import TeachNudge from '../../components/TeachNudge'
 import FirstClassOffer from '../../components/FirstClassOffer'
 import FirstJoinOffer from '../../components/FirstJoinOffer'
+import ProgressTab from '../../components/ProgressTab'
 import ClassCard, { nextSession } from '../../components/ClassCard'
 import { isUnread } from '../../lib/chatSeen'
 import { nextSessionDate, hasFinished } from '../../lib/classSchedule'
@@ -126,6 +127,8 @@ export default function Dashboard() {
   const [reviewingId, setReviewingId] = useState(null)
   // The member's own choice of mode; null until they pick, then remembered.
   const [modeChoice, setModeChoice] = useState(null)
+  // /dashboard?tab=progress (the level check's "See my progress" link).
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'progress') setModeChoice('progress') }, [])
   const chats = useChats()
   const [publicClasses, setPublicClasses] = useState([])
   const [requests, setRequests] = useState([])
@@ -542,7 +545,7 @@ export default function Dashboard() {
             for both. The badge is what is waiting in each, so nothing hides
             behind a tab. */}
         <div role="tablist" className="inline-flex border-2 border-navy rounded-full overflow-hidden mb-6 bg-white">
-          {[['learning', 'dashboard.modeLearning', todos.length], ['teaching', 'dashboard.modeTeaching', ratingsWaiting], ['chats', 'dashboard.modeChats', unreadChats]].map(([key, label, badge]) => (
+          {[['learning', 'dashboard.modeLearning', todos.length], ['teaching', 'dashboard.modeTeaching', ratingsWaiting], ['chats', 'dashboard.modeChats', unreadChats], ['progress', 'progress.tab', 0]].map(([key, label, badge]) => (
             <button key={key} role="tab" aria-selected={mode === key} onClick={() => pickMode(key)}
               className={`px-3 sm:px-5 py-2 text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-colors ${mode === key ? 'bg-navy text-white' : 'text-navy hover:bg-cream'}`}>
               {t(label)}
@@ -719,6 +722,7 @@ export default function Dashboard() {
 
 
         {mode === 'chats' && <ChatList chats={chats} user={user} />}
+        {mode === 'progress' && <ProgressTab profile={profile} />}
 
         {mode === 'learning' && (<>
           {(() => {

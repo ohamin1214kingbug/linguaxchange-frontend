@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useLanguage } from '../lib/i18n/LanguageContext'
 import { QUIZZES, scoreQuiz, reviewQuiz } from '../lib/levelQuiz'
 import { levelLabel } from '../lib/languages'
 
@@ -10,6 +11,27 @@ export default function LevelQuiz({ language, languageName, currentLevel }) {
   const questions = QUIZZES[language]
   const [started, setStarted] = useState(false)
   const [answers, setAnswers] = useState([])
+  // null = not finished, true = saved to Progress, false = not signed in.
+  const [saved, setSaved] = useState(null)
+  const { t } = useLanguage()
+  useEffect(() => {
+    if (!questions || answers.length !== questions.length) return
+    const token = localStorage.getItem('token')
+    if (!token) { setSaved(false); return }
+    const res = scoreQuiz(questions, answers)
+    const rev = reviewQuiz(questions, answers)
+    const per_level = {}
+    questions.forEach((q, i) => {
+      const pair = (per_level[q.level] ||= [0, 0])
+      pair[1] += 1
+      if (answers[i] === q.answer) pair[0] += 1
+    })
+    fetch('/api/progress/level-check', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ language_code: language, level: res.level, correct: rev.correct, total: rev.total, per_level,
+        missed: rev.mistakes.map(m => ({ level: m.level, prompt: m.prompt, given: m.given, right: m.right })) }),
+    }).then(r => setSaved(r.ok ? true : null)).catch(() => {})
+  }, [answers.length])
   if (!questions) return null
 
   const index = answers.length
@@ -66,6 +88,8 @@ export default function LevelQuiz({ language, languageName, currentLevel }) {
               : `You did well up to here. ${label} is the level that will stretch you without losing you.`}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center flex-wrap">
+            {saved === true && <p className="w-full text-sm font-bold text-brand-teal-dark">✅ {t('progress.quizSaved')} <a href="/dashboard?tab=progress" className="underline">{t('progress.quizSee')} →</a></p>}
+            {saved === false && <p className="w-full text-sm text-navy/70"><a href="/auth/register" className="font-bold underline">{t('progress.quizSignup')}</a></p>}
             <a href={`/classes?language=${language}&level=${result.level}`}
               className="inline-block text-center bg-navy text-white px-5 py-2.5 rounded-full text-sm font-bold border-2 border-navy hover:bg-navy/90 transition-colors">
               See {label} classes →

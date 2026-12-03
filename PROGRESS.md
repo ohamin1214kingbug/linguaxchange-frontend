@@ -1,6 +1,6 @@
 # GongbuLeng — Progress Notes
 
-_Last updated: 2026-12-04 (Spanish account-active email). Written so a fresh Claude session can pick up this project with zero prior context. Earlier name: LinguaXchange (renamed 2026-09-22)._
+_Last updated: 2026-12-04 (Progress tab). Written so a fresh Claude session can pick up this project with zero prior context. Earlier name: LinguaXchange (renamed 2026-09-22)._
 
 ## 1. Project overview
 
@@ -120,6 +120,7 @@ Two repos, one developer (Hamin Oh, `ohamin1214kingbug` on GitHub, a UCM Madrid 
 
 ## 5. In progress / next steps
 
+- **Progress tab (2026-12-04), owner-approved sample v3:** dashboard tab "Progress" (`components/ProgressTab.js`, `/dashboard?tab=progress`): per learn language, level from the last level check (else the stated level for the outline), goal = next level, A1–B2 path, last check by level, the guide's "I can" list (tick = `PUT /api/progress/study` kind can), grammar topics = guide sections with a practice block (`lib/guideOutline.js`, served by `app/guide-outline/route.js`, traced in next.config) with self-scored practice, "🙋 Ask for a class" on undone items (saves a request draft → `/classes?tab=requests&language=XX`; shows an upcoming class instead when one shares a 4+ letter word with the topic, same language and level), missed questions, check history, classes and hours. Guide pages: the level check saves to `level_checks` when signed in ("Saved to your Progress · See my progress", else sign-up link); the "I can" ticks sync to the account; after "Show answers" a 0–n "How many did you get right?" saves practice. Backend `routes/progress.js` + `migrations/add_study_progress.sql`. Only checks after launch are saved. Checked: backend tests, build, outline of es-a2 (6 can-dos, 4 practice topics). Not checked in a browser with real data.
 - **Spanish account-active email (2026-12-04):** the Verify by hand confirm box has "✉️ Email: English | Español" (Español pre-selected when `placeOf` gives Spain or Latin America); it sends `{lang}` and the backend (`cbf7a71`) sends "Tu cuenta de GongbuLeng ya está activa" for `es`.
 - **Account-active email (2026-12-04):** Verify by hand now always sends "Your GongbuLeng account is active" (`handVerifiedEmail` in backend `utils/startMember.js`, English): activated by hand, no phone code needed, starting bananas when given, what they can do. It replaces the plain welcome email on that path. Backend `52e2751`. The Cuban member was emailed in Spanish on 2026-12-04 to sign up with Google and skip the phone step; verify them by hand when they appear (status filter "No phone yet").
 - **Admin status filter by phone (2026-12-04):** Members tab status dropdown now has Any / Active / Suspended / 📱 Phone verified / ✋ Verified by hand (verified, no number) / ⚠️ No phone yet, each with its count (`STATUS` in `app/admin/page.js`). Checked: build, the page locally with made-up members.

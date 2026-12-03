@@ -40,6 +40,7 @@ const nextConfig = {
   // (lib/guideSource.js); this ships those files with the page's server code.
   outputFileTracingIncludes: {
     '/resources/[language]/[level]': ['./docs/resources/*.md'],
+    '/guide-outline': ['./docs/resources/*.md'],
   },
   // Study guides are served from gongbuleng.com/guides/... rather than
   // from the Supabase project hostname they are actually stored on.

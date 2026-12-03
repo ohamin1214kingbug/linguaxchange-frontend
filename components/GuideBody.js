@@ -1,6 +1,18 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { inlineHtml, guideLabels } from '../lib/guideFormat.mjs'
+import { practiceIndexes } from '../lib/guideOutline'
+import { useLanguage } from '../lib/i18n/LanguageContext'
+
+// A guide key like 'es-a2' → { language_code: 'ES', level: 'A2' }, for the
+// Progress tab's saves (backend routes/progress.js).
+const keyParts = key => { const [l, v] = String(key || '').split('-'); return { language_code: (l || '').toUpperCase(), level: (v || '').toUpperCase() } }
+const saveStudy = (guideKey, kind, index, value) => {
+  const token = localStorage.getItem('token')
+  if (!token) return Promise.resolve(false)
+  return fetch('/api/progress/study', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ ...keyParts(guideKey), kind, index, value }) }).then(r => r.ok).catch(() => false)
+}
 
 // The study guide on the web, in colour blocks: each section is a card that
 // opens with a coloured band and a big number, and the blocks inside are
@@ -47,15 +59,22 @@ function Table({ block }) {
   )
 }
 
-function Checklist({ items, storageKey, L }) {
+function Checklist({ items, storageKey, guideKey, L }) {
   const [done, setDone] = useState([])
   useEffect(() => {
     try { setDone(JSON.parse(localStorage.getItem(storageKey) || '[]')) } catch (e) {}
+    // Signed in: the account's ticks win, so the guide and the Progress tab agree.
+    const token = localStorage.getItem('token')
+    if (!token) return
+    const { language_code, level } = keyParts(guideKey)
+    fetch('/api/progress', { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json())
+      .then(d => { const can = d?.study?.[language_code]?.[level]?.can; if (Array.isArray(can)) setDone(can) }).catch(() => {})
   }, [storageKey])
   const toggle = i => {
     const next = done.includes(i) ? done.filter(d => d !== i) : [...done, i]
     setDone(next)
     try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch (e) {}
+    saveStudy(guideKey, 'can', i, next.includes(i))
   }
   return (
     <>
@@ -74,8 +93,13 @@ function Checklist({ items, storageKey, L }) {
   )
 }
 
-function Practice({ items, L }) {
+function Practice({ items, L, guideKey, practiceIndex }) {
   const [shown, setShown] = useState(false)
+  const [scored, setScored] = useState(null)
+  const [signedIn, setSignedIn] = useState(false)
+  const { t } = useLanguage()
+  useEffect(() => { setSignedIn(Boolean(localStorage.getItem('token'))) }, [])
+  const score = n => saveStudy(guideKey, 'practice', practiceIndex, [n, items.length]).then(ok => ok && setScored(n))
   return (
     <div className="mt-6">
       <p className="font-display font-extrabold text-xl text-navy mb-2">{L.practice}</p>
@@ -98,18 +122,28 @@ function Practice({ items, L }) {
         className="mt-3 bg-navy text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-navy/90 transition-colors">
         {shown ? L.hide : L.show}
       </button>
+      {/* Progress tab: how many they got right, saved per topic. */}
+      {shown && signedIn && practiceIndex !== null && practiceIndex !== undefined && (
+        <div className="mt-3 flex items-center gap-2 flex-wrap text-sm text-navy">
+          <span className="font-bold">{scored === null ? t('progress.practiceAsk') : `✓ ${t('progress.practiceSaved')}`}</span>
+          {Array.from({ length: items.length + 1 }, (_, n) => (
+            <button key={n} type="button" onClick={() => score(n)}
+              className={`w-9 h-9 rounded-full border-2 border-navy font-extrabold ${scored === n ? 'bg-brand-teal text-white' : 'bg-white hover:bg-cream'}`}>{n}</button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
-function Block({ block, guideKey, L }) {
+function Block({ block, guideKey, L, practiceIndex }) {
   switch (block.type) {
     case 'p':
       return <Html as="p" text={block.text} className="text-navy mb-3 leading-relaxed [&_b]:text-brand-red" />
     case 'list':
       return <ul className="list-disc pl-5 space-y-1 mb-3">{block.items.map((t, i) => <Html as="li" key={i} text={t} />)}</ul>
     case 'checklist':
-      return <Checklist items={block.items} storageKey={`guide:${guideKey}:can`} L={L} />
+      return <Checklist items={block.items} storageKey={`guide:${guideKey}:can`} guideKey={guideKey} L={L} />
     case 'table':
       return <Table block={block} />
     case 'examples':
@@ -164,7 +198,7 @@ function Block({ block, guideKey, L }) {
         </div>
       )
     case 'practice':
-      return <Practice items={block.items} L={L} />
+      return <Practice items={block.items} L={L} guideKey={guideKey} practiceIndex={practiceIndex} />
     default:
       return null
   }
@@ -176,6 +210,7 @@ export default function GuideBody({ guide }) {
   const keepWords = /^(ja|zh)-/.test(guide.key || '') ? '' : '[word-break:keep-all]'
   const L = guideLabels(guide.meta.ui)
   const [active, setActive] = useState(guide.sections[0]?.id)
+  const practiceIdx = practiceIndexes(guide.sections)
 
   // Highlights the chip of the section being read.
   useEffect(() => {
@@ -212,7 +247,7 @@ export default function GuideBody({ guide }) {
               </div>
             </div>
             <div className="p-5 md:p-6">
-              {s.blocks.map((b, j) => <Block key={j} block={b} guideKey={guide.key} L={L} />)}
+              {s.blocks.map((b, j) => <Block key={j} block={b} guideKey={guide.key} L={L} practiceIndex={practiceIdx[i]} />)}
             </div>
           </section>
         ))}
