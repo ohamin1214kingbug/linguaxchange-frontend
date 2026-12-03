@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { setTandemOpen } from '../../components/TandemSwitch'
 import { userCode } from '../../lib/userCode'
 import FirstClassOffer from '../../components/FirstClassOffer'
+import FirstJoinOffer from '../../components/FirstJoinOffer'
 import { countryOptions } from '../../lib/countries'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -56,6 +57,7 @@ export default function WelcomePage() {
   const [error, setError] = useState('')
   const [classes, setClasses] = useState([])
   const [bananas, setBananas] = useState(null)
+  const [joinOffer, setJoinOffer] = useState(false)
   const [tandemAsk, setTandemAsk] = useState(true)
   const [inviteCopied, setInviteCopied] = useState(false)
   const [country, setCountry] = useState('')
@@ -270,6 +272,8 @@ export default function WelcomePage() {
             </>)}
             {/* First-class bonus: post within 7 days, +1 banana (2026-12-03). */}
             <FirstClassOffer variant="welcome" onPosted={n => setBananas(b => (b ?? 0) + n)} />
+            {/* First-join bonus: attend in the first week, +1 banana (2026-12-03). */}
+            <FirstJoinOffer variant="welcome" classes={forMe} onActive={setJoinOffer} />
             {/* Plan 6: the invite reward, one line (2026-11-19). */}
             <p className="bg-brand-coral/15 border-2 border-navy rounded-xl px-3 py-2 mt-4 text-sm text-navy">
               💌 <b>{t('invite.welcomeTitle')}</b> {t('invite.welcomeNote')}{' '}
@@ -277,9 +281,9 @@ export default function WelcomePage() {
                 try { await navigator.clipboard.writeText(`https://gongbuleng.com/?invite=${userCode(me.id)}`); setInviteCopied(true) } catch {}
               }}>{inviteCopied ? t('dashboard.inviteCopied') : t('invite.copyMine')}</button>
             </p>
-            {forMe.length > 0 && <p className="text-sm font-bold text-navy mt-5 mb-2">{t('welcome.classesForYou')}</p>}
+            {!joinOffer && forMe.length > 0 && <p className="text-sm font-bold text-navy mt-5 mb-2">{t('welcome.classesForYou')}</p>}
             <div className="space-y-2">
-              {forMe.slice(0, 3).map(c => (
+              {(joinOffer ? [] : forMe.slice(0, 3)).map(c => (
                 <Link key={c.id} href={`/classes/${c.id}`} className="block bg-white border-2 border-navy rounded-xl px-3 py-2.5 hover:bg-cream">
                   <p className="font-bold text-navy text-sm">{name(c.language_code)?.flag} {c.title}</p>
                   <p className="text-navy/65 text-xs">{formatInTimezone(nextSessionDate(c).toISOString(), me.timezone, me.time_format)}</p>

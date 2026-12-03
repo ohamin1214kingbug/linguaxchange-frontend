@@ -508,7 +508,7 @@ export default function History() {
         method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       })
       const data = await res.json().catch(() => ({}))
-      setNotice(res.ok ? { ok: true, key: 'dashboard.attendanceConfirmed' } : { ok: false, key: data.error || 'dashboard.errorConfirmAttendance' })
+      setNotice(res.ok ? { ok: true, key: data.first_join_bonus ? 'joinBonus.added' : 'dashboard.attendanceConfirmed' } : { ok: false, key: data.error || 'dashboard.errorConfirmAttendance' })
       if (res.ok) await load()
     } catch {
       setNotice({ ok: false, key: 'common.connectionError' })

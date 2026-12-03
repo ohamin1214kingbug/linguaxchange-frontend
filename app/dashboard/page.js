@@ -18,6 +18,7 @@ import TandemCard from '../../components/TandemCard'
 import ShareClass from '../../components/ShareClass'
 import TeachNudge from '../../components/TeachNudge'
 import FirstClassOffer from '../../components/FirstClassOffer'
+import FirstJoinOffer from '../../components/FirstJoinOffer'
 import ClassCard, { nextSession } from '../../components/ClassCard'
 import { isUnread } from '../../lib/chatSeen'
 import { nextSessionDate, hasFinished } from '../../lib/classSchedule'
@@ -369,7 +370,8 @@ export default function Dashboard() {
         }
       })
       if (res.ok) {
-        setMessage('dashboard.attendanceConfirmed')
+        const confirmed = await res.clone().json().catch(() => ({}))
+        setMessage(confirmed.first_join_bonus ? 'joinBonus.added' : 'dashboard.attendanceConfirmed')
         setMessageOk(true)
         fetchEnrollments()
         fetchCredits()
@@ -531,6 +533,7 @@ export default function Dashboard() {
         </div>
 
         <FirstClassOffer variant="dashboard" />
+        <FirstJoinOffer variant="dashboard" />
         <InterestsCard profile={profile} />
         <SurveyCard />
         <TandemCard />
