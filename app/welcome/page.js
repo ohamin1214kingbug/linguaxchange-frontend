@@ -48,6 +48,7 @@ export default function WelcomePage() {
   const LANGS = languageOptions(t)
   const [me, setMe] = useState(null)
   const [step, setStep] = useState(1)
+  const [fromForm, setFromForm] = useState(false) // came from the email sign-up form
   const [teach, setTeach] = useState({ languages: [], levels: {} })
   const [learn, setLearn] = useState({}) // { KO: 'A1', EN: 'B1' }
   const [googlePhoto, setGooglePhoto] = useState(null)
@@ -80,6 +81,8 @@ export default function WelcomePage() {
       for (const code of (p.learn_languages || []).filter(Boolean)) picked[code] = p.learn_details?.[code]?.level || 'A1'
       setLearn(picked)
       if (p.photo_url) setPhotoChoice('keep')
+      // From the email sign-up form, which already asked the languages.
+      if (new URLSearchParams(window.location.search).get('start') === 'photo' && taught.length && picked && Object.keys(picked).length) { setStep(3); setFromForm(true) }
     }).catch(() => {})
     fetch('/api/users/me/google-photo', { headers: auth() }).then(r => (r.ok ? r.json() : null))
       .then(d => { if (d?.url) { setGooglePhoto(d.url); setPhotoChoice(c => c || 'google') } }).catch(() => {})
@@ -202,7 +205,7 @@ export default function WelcomePage() {
           </>)}
 
           {step === 3 && (<>
-            <Progress step={step} t={t} />
+            {!fromForm && <Progress step={step} t={t} />}
             <h1 className="font-display font-extrabold text-2xl text-navy leading-tight">{t('welcome.photoTitle')}</h1>
             <p className="text-navy/65 text-sm mt-1 mb-4">{t('welcome.photoNote')}</p>
             {(() => {

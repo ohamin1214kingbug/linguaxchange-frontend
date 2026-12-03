@@ -13,7 +13,11 @@ import { takeReturnPath } from '../../../lib/auth'
 import { pendingInvite, clearInvite } from '../../../lib/invite'
 
 
-const TOTAL_STEPS = 5
+// Three screens (owner, 2026-12-04: the five-screen form was too much):
+// account, phone, languages. Photo, bio and certificate moved out: the
+// optional photo screen of /welcome follows, the rest live on the profile.
+const TOTAL_STEPS = 3
+const LEARN_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1']
 const API = ''
 
 // Hand-drawn SVG, not the emoji glyph — a plain icon that looks the same
@@ -38,8 +42,6 @@ export default function Register() {
   const [error, setError] = useState('')
   const [blockedEmail, setBlockedEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const [photo, setPhoto] = useState(null)
-  const [photoPreview, setPhotoPreview] = useState(null)
   const [phone, setPhone] = useState('')
   const [otpCode, setOtpCode] = useState('')
   const [otpSent, setOtpSent] = useState(false)
@@ -54,8 +56,6 @@ export default function Register() {
   const [emailBusy, setEmailBusy] = useState(false)
   const [emailVerifiedToken, setEmailVerifiedToken] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [confirmPassword, setConfirmPassword] = useState('')
 
   // The stored value is always the English name (matches existing data and
   // what every other page already expects) — only the label shown here is
@@ -66,22 +66,13 @@ export default function Register() {
 
   const [form, setForm] = useState({
     first_name: '', last_name: '', email: '',
-    password: '', nationality: '', bio: '',
+    password: '', nationality: '',
     teach_language: '', teach_level: '',
-    learn_languages: [], has_certificate: null,
-    certificate_explanation: ''
+    learn_languages: [], learn_levels: {},
   })
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
-  }
-
-  const handlePhoto = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      setPhoto(file)
-      setPhotoPreview(URL.createObjectURL(file))
-    }
   }
 
   const toggleLearnLanguage = (code) => {
@@ -89,7 +80,7 @@ export default function Register() {
     if (current.includes(code)) {
       setForm({ ...form, learn_languages: current.filter(l => l !== code) })
     } else {
-      setForm({ ...form, learn_languages: [...current, code] })
+      setForm({ ...form, learn_languages: [...current, code], learn_levels: { ...form.learn_levels, [code]: form.learn_levels[code] || 'A1' } })
     }
   }
 
@@ -100,10 +91,6 @@ export default function Register() {
     }
     if (form.password.length < 8) {
       setError('auth.errorPasswordLength')
-      return false
-    }
-    if (form.password !== confirmPassword) {
-      setError('auth.errorPasswordMismatch')
       return false
     }
     if (!form.email.includes('@')) {
@@ -151,18 +138,6 @@ export default function Register() {
   }
 
   const validateStep3 = () => {
-    if (!photo) {
-      setError('auth.errorUploadPhoto')
-      return false
-    }
-    if (!form.bio || form.bio.length < 20) {
-      setError('auth.errorBioLength')
-      return false
-    }
-    return true
-  }
-
-  const validateStep4 = () => {
     if (!form.teach_language) {
       setError('auth.errorSelectTeachLanguage')
       return false
@@ -178,24 +153,10 @@ export default function Register() {
     return true
   }
 
-  const validateStep5 = () => {
-    if (form.has_certificate === null) {
-      setError('auth.errorSelectCertificate')
-      return false
-    }
-    if (!form.has_certificate && !form.certificate_explanation) {
-      setError('auth.errorExplainLevel')
-      return false
-    }
-    return true
-  }
-
   const nextStep = () => {
     setError('')
     if (step === 1 && !validateStep1()) return
     if (step === 2 && !validateStep2()) return
-    if (step === 3 && !validateStep3()) return
-    if (step === 4 && !validateStep4()) return
     setStep(step + 1)
   }
 
@@ -258,7 +219,7 @@ export default function Register() {
 
   const handleSubmit = async () => {
     setError('')
-    if (!validateStep5()) return
+    if (!validateStep3()) return
     setLoading(true)
     try {
       const response = await fetch(`${API}/api/auth/register`, {
@@ -270,15 +231,13 @@ export default function Register() {
           first_name: form.first_name,
           last_name: form.last_name,
           nationality: form.nationality,
-          bio: form.bio,
           // These five were collected by this form and never sent, so the
           // backend never saw them and four of the first five accounts ended
           // up with no native language — no way to teach, and no supply.
           teach_language: form.teach_language,
           teach_level: form.teach_level,
           learn_languages: form.learn_languages,
-          has_certificate: form.has_certificate,
-          certificate_explanation: form.certificate_explanation,
+          learn_details: Object.fromEntries(form.learn_languages.map(code => [code, { level: form.learn_levels[code] || 'A1', note: '' }])),
           phone_number: phone,
           verified_token: verifiedToken,
           email_verified_token: emailVerifiedToken,
@@ -293,7 +252,8 @@ export default function Register() {
         localStorage.setItem('user', JSON.stringify(data.user))
         clearInvite()
         syncTimezone(data.user.id, data.token)
-        router.push(takeReturnPath())
+        // Then the optional photo screen Google sign-ups already get.
+        router.push(takeReturnPath('/welcome?start=photo'))
       }
     } catch (err) {
       setError('common.connectionError')
@@ -413,21 +373,6 @@ export default function Register() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-navy mb-1">{t('auth.confirmPassword')}</label>
-              <div className="relative">
-                <input type={showConfirmPassword ? 'text' : 'password'} onChange={e => setConfirmPassword(e.target.value)} value={confirmPassword}
-                  className="w-full border-2 border-navy/20 rounded-xl px-4 py-2.5 pr-11 focus:border-brand-red focus:outline-none transition-colors" placeholder={t('auth.minCharacters')}/>
-                <button type="button" onClick={() => setShowConfirmPassword(v => !v)}
-                  aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/65 hover:text-navy transition-colors">
-                  <EyeIcon crossed={showConfirmPassword} />
-                </button>
-              </div>
-              {confirmPassword.length > 0 && confirmPassword !== form.password && (
-                <p className="text-xs mt-1 font-medium text-brand-red">{t('auth.errorPasswordMismatch')}</p>
-              )}
-            </div>
-            <div>
               <label className="block text-sm font-bold text-navy mb-1">{t('auth.nationality')}</label>
               <select name="nationality" onChange={handleChange} value={form.nationality}
                 className="w-full border-2 border-navy/20 rounded-xl px-4 py-2.5 focus:border-brand-red focus:outline-none transition-colors bg-white">
@@ -503,60 +448,19 @@ export default function Register() {
           </div>
         )}
 
-        {/* STEP 3 - Photo + Bio */}
+        {/* STEP 3 - Languages */}
         {step === 3 && (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-bold text-navy mb-2">{t('auth.yourRealPhoto')}</label>
-              <div className="border-2 border-dashed border-navy/30 rounded-xl p-6 text-center">
-                {photoPreview ? (
-                  <img src={photoPreview} alt="preview"
-                    className="w-24 h-24 rounded-full object-cover mx-auto mb-3 border-2 border-navy"/>
-                ) : (
-                  <div className="w-24 h-24 rounded-full bg-cream border-2 border-navy/20 mx-auto mb-3 flex items-center justify-center text-3xl">👤</div>
-                )}
-                <label className="cursor-pointer bg-brand-red/10 text-brand-red px-4 py-2 rounded-full text-sm font-bold hover:bg-brand-red/20 transition-colors">
-                  {photoPreview ? t('auth.changePhoto') : t('auth.uploadPhoto')}
-                  <input type="file" accept="image/*" onChange={handlePhoto} className="hidden"/>
-                </label>
-                <p className="text-navy/65 text-xs mt-2">{t('auth.mustBeRealPhoto')}</p>
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-navy mb-1">
-                {t('auth.shortBio')} <span className="text-navy/65 font-normal">({form.bio.length}/300)</span>
-              </label>
-              <textarea name="bio" onChange={handleChange} value={form.bio} maxLength={300} rows={3}
-                className="w-full border-2 border-navy/20 rounded-xl px-4 py-2.5 resize-none focus:border-brand-red focus:outline-none transition-colors"
-                placeholder={t('auth.bioPlaceholder')}/>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setStep(2)}
-                className="w-full border-2 border-navy text-navy py-3 rounded-full font-bold hover:bg-navy hover:text-white transition-colors">
-                {t('auth.back')}
-              </button>
-              <button onClick={nextStep}
-                className="w-full bg-brand-red text-white py-3 rounded-full font-bold border-2 border-navy hover:bg-brand-red-dark transition-colors">
-                {t('auth.continueArrow')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 4 - Languages */}
-        {step === 4 && (
           <div className="space-y-5">
             <div>
               <label className="block text-sm font-bold text-navy mb-2">{t('auth.whichLanguageTeach')}</label>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="flex gap-2 flex-wrap">
                 {LANGUAGES.map(lang => (
                   <button key={lang.code} onClick={() => setForm({ ...form, teach_language: lang.code })}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-colors
+                    className={`flex items-center gap-2 px-3 py-2 rounded-full border-2 text-sm font-bold transition-colors
                       ${form.teach_language === lang.code
                         ? 'border-navy bg-brand-red/10 text-navy'
-                        : 'border-navy/15 hover:border-navy/40'}`}>
-                    <span className="text-xl">{lang.flag}</span>
-                    <span className="font-bold">{lang.name}</span>
+                        : 'border-navy/15 text-navy hover:border-navy/40'}`}>
+                    {lang.flag} {lang.name}
                   </button>
                 ))}
               </div>
@@ -591,69 +495,22 @@ export default function Register() {
                 ))}
               </div>
             </div>
+            {form.learn_languages.map(code => (
+              <div key={code}>
+                <p className="text-sm font-bold text-navy mb-2">{t('welcome.learnLevel', { lang: LANGUAGES.find(l => l.code === code)?.name })}</p>
+                <div className="flex gap-1.5 flex-wrap">
+                  {LEARN_LEVELS.map(lv => (
+                    <button key={lv} onClick={() => setForm({ ...form, learn_levels: { ...form.learn_levels, [code]: lv } })}
+                      className={`px-3 py-1 rounded-lg border-2 text-xs font-bold transition-colors
+                        ${form.learn_levels[code] === lv ? 'border-navy bg-brand-red text-white' : 'border-navy/15 text-navy hover:border-navy/40'}`}>
+                      {lv}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
             <div className="flex gap-3">
-              <button onClick={() => setStep(3)}
-                className="w-full border-2 border-navy text-navy py-3 rounded-full font-bold hover:bg-navy hover:text-white transition-colors">
-                {t('auth.back')}
-              </button>
-              <button onClick={nextStep}
-                className="w-full bg-brand-red text-white py-3 rounded-full font-bold border-2 border-navy hover:bg-brand-red-dark transition-colors">
-                {t('auth.continueArrow')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 5 - Certificate */}
-        {step === 5 && (
-          <div className="space-y-5">
-            <div>
-              <label className="block text-sm font-bold text-navy mb-3">
-                {t('auth.certificateQuestion', { lang: LANGUAGES.find(l => l.code === form.teach_language)?.name || form.teach_language })}
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button onClick={() => setForm({ ...form, has_certificate: true })}
-                  className={`py-3 rounded-full border-2 font-bold text-sm transition-colors
-                    ${form.has_certificate === true
-                      ? 'border-navy bg-brand-red text-white'
-                      : 'border-navy/15 text-navy hover:border-navy/40'}`}>
-                  {t('auth.yesIDo')}
-                </button>
-                <button onClick={() => setForm({ ...form, has_certificate: false })}
-                  className={`py-3 rounded-full border-2 font-bold text-sm transition-colors
-                    ${form.has_certificate === false
-                      ? 'border-navy bg-brand-red text-white'
-                      : 'border-navy/15 text-navy hover:border-navy/40'}`}>
-                  {t('auth.noCertificate')}
-                </button>
-              </div>
-            </div>
-
-            {form.has_certificate === true && (
-              <div className="border-2 border-dashed border-navy/30 rounded-xl p-6 text-center">
-                <div className="text-3xl mb-2">📄</div>
-                <label className="cursor-pointer bg-brand-red/10 text-brand-red px-4 py-2 rounded-full text-sm font-bold hover:bg-brand-red/20 transition-colors">
-                  {t('auth.uploadCertificate')}
-                  <input type="file" accept=".pdf,.jpg,.png" className="hidden"/>
-                </label>
-                <p className="text-navy/65 text-xs mt-2">{t('auth.certificateExamples')}</p>
-              </div>
-            )}
-
-            {form.has_certificate === false && (
-              <div>
-                <label className="block text-sm font-bold text-navy mb-1">
-                  {t('auth.explainYourLevel')}
-                </label>
-                <textarea name="certificate_explanation" onChange={handleChange}
-                  value={form.certificate_explanation} rows={3}
-                  className="w-full border-2 border-navy/20 rounded-xl px-4 py-2.5 resize-none focus:border-brand-red focus:outline-none transition-colors"
-                  placeholder={t('auth.certificateExplanationPlaceholder')}/>
-              </div>
-            )}
-
-            <div className="flex gap-3">
-              <button onClick={() => setStep(4)}
+              <button onClick={() => setStep(2)}
                 className="w-full border-2 border-navy text-navy py-3 rounded-full font-bold hover:bg-navy hover:text-white transition-colors">
                 {t('auth.back')}
               </button>
