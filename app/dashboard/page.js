@@ -20,6 +20,7 @@ import TeachNudge from '../../components/TeachNudge'
 import FirstClassOffer from '../../components/FirstClassOffer'
 import FirstJoinOffer from '../../components/FirstJoinOffer'
 import ProgressTab from '../../components/ProgressTab'
+import { FreeTimesCard } from '../../components/FreeTimes'
 import ClassCard, { nextSession } from '../../components/ClassCard'
 import { isUnread } from '../../lib/chatSeen'
 import { nextSessionDate, hasFinished } from '../../lib/classSchedule'
@@ -725,6 +726,7 @@ export default function Dashboard() {
         {mode === 'progress' && <ProgressTab profile={profile} />}
 
         {mode === 'learning' && (<>
+          {profile?.learn_languages?.some(Boolean) && <FreeTimesCard initial={profile.free_times || []} />}
           {(() => {
             const cls = nextLearn?.class_sessions.classes
             const at = nextLearn && asUtcDate(nextLearn.class_sessions.session_date)

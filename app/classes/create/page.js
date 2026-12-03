@@ -8,6 +8,7 @@ import { asUtcDate } from '../../../lib/timezone'
 import { CLASS_SIZE_OPTIONS, DEFAULT_CLASS_SIZE } from '../../../lib/classSize'
 import { languageOptions, LEVELS, levelLabel } from '../../../lib/languages'
 import { rememberReturnPath } from '../../../lib/auth'
+import { BestTimes, nextDateFor } from '../../../components/FreeTimes'
 
 
 export default function CreateClass() {
@@ -33,7 +34,15 @@ export default function CreateClass() {
     duration_minutes: 60,
     materials: '',
     scheduled_at: '',
+    min_two: true,
   })
+  // When learners of the chosen language are usually free (components/FreeTimes.js).
+  const [free, setFree] = useState(null)
+  useEffect(() => {
+    if (!form.language_code) return
+    fetch(`/api/classes/free-times?language=${form.language_code}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+      .then(r => (r.ok ? r.json() : null)).then(setFree).catch(() => {})
+  }, [form.language_code])
 
   const LANGUAGES = languageOptions(t)
 
@@ -303,6 +312,11 @@ export default function CreateClass() {
           </>
           )}
 
+          {form.language_code && free && (
+            <BestTimes langName={LANGUAGES.find(l => l.code === form.language_code)?.name} counts={free.counts} total={free.total} learners={free.learners}
+              onPick={k => setForm(f => ({ ...f, scheduled_at: toLocalValue(nextDateFor(k)) }))} />
+          )}
+
           <div>
             <label className="block text-sm font-bold text-navy mb-3">{t('classes.topic')}</label>
             <select name="topic" onChange={handleChange} value={form.topic}
@@ -348,6 +362,14 @@ export default function CreateClass() {
             <DateTimePicker value={form.scheduled_at} onChange={val => { setDateTimeError(''); setForm({ ...form, scheduled_at: val }) }} t={t} />
             {dateTimeError && <p className="text-brand-red text-sm font-medium mt-1.5">{t(dateTimeError)}</p>}
           </div>
+
+          <label className="flex items-start gap-3 bg-[#fff8e6] border-2 border-navy rounded-xl px-4 py-3 cursor-pointer">
+            <input type="checkbox" checked={form.min_two} onChange={e => setForm({ ...form, min_two: e.target.checked })} className="mt-1 w-4 h-4 accent-[#da1f33]"/>
+            <span className="text-sm text-navy">
+              <b>{t('freeTimes.minTwoTitle')}</b> {t('freeTimes.recommended')}
+              <span className="block text-navy/65 text-xs mt-0.5">{t('freeTimes.minTwoNote')}</span>
+            </span>
+          </label>
 
           <div className={requestId ? '' : 'grid grid-cols-2 gap-4'}>
             <div>
