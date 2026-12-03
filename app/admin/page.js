@@ -84,6 +84,9 @@ function CreditControl({ amount, message, onAmountChange, onSubmit }) {
 // does. Asks first; the card shows the result and the list reloads.
 function VerifyByHand({ user, onVerified }) {
   const [asking, setAsking] = useState(false)
+  // The "account active" email's language (owner, 2026-12-04): Spanish is
+  // pre-selected for Spain and Latin America; the admin can switch it.
+  const [lang, setLang] = useState(['Spain', 'Latin America'].includes(placeOf(user).region) ? 'es' : 'en')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const name = user.first_name || 'this member'
@@ -91,7 +94,8 @@ function VerifyByHand({ user, onVerified }) {
     setBusy(true)
     setError('')
     const res = await fetch(`/api/admin/users/${user.id}/verify-by-hand`, {
-      method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
+      body: JSON.stringify({ lang }),
     }).catch(() => null)
     const data = res ? await res.json().catch(() => ({})) : {}
     setBusy(false)
@@ -108,6 +112,13 @@ function VerifyByHand({ user, onVerified }) {
             <li>🎓 Can join and teach classes</li>
             <li>🤝 Can use tandems and chat</li>
           </ul>
+          <div className="mt-3 flex items-center gap-2 text-sm text-navy">
+            <span className="font-bold">✉️ Email:</span>
+            {[['en', 'English'], ['es', 'Español']].map(([code, label]) => (
+              <button key={code} type="button" onClick={() => setLang(code)} aria-pressed={lang === code}
+                className={`px-3 py-1 rounded-full border-2 font-bold text-xs ${lang === code ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-navy/30'}`}>{label}</button>
+            ))}
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button onClick={verify} disabled={busy}
               className="bg-brand-teal-dark text-white px-4 py-2 rounded-full text-sm font-extrabold border-2 border-navy shadow-[2px_2px_0_var(--color-navy)] disabled:opacity-60">

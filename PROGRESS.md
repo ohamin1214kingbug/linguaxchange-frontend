@@ -1,6 +1,6 @@
 # GongbuLeng — Progress Notes
 
-_Last updated: 2026-12-04 (account-active email after Verify by hand). Written so a fresh Claude session can pick up this project with zero prior context. Earlier name: LinguaXchange (renamed 2026-09-22)._
+_Last updated: 2026-12-04 (Spanish account-active email). Written so a fresh Claude session can pick up this project with zero prior context. Earlier name: LinguaXchange (renamed 2026-09-22)._
 
 ## 1. Project overview
 
@@ -120,6 +120,7 @@ Two repos, one developer (Hamin Oh, `ohamin1214kingbug` on GitHub, a UCM Madrid 
 
 ## 5. In progress / next steps
 
+- **Spanish account-active email (2026-12-04):** the Verify by hand confirm box has "✉️ Email: English | Español" (Español pre-selected when `placeOf` gives Spain or Latin America); it sends `{lang}` and the backend (`cbf7a71`) sends "Tu cuenta de GongbuLeng ya está activa" for `es`.
 - **Account-active email (2026-12-04):** Verify by hand now always sends "Your GongbuLeng account is active" (`handVerifiedEmail` in backend `utils/startMember.js`, English): activated by hand, no phone code needed, starting bananas when given, what they can do. It replaces the plain welcome email on that path. Backend `52e2751`. The Cuban member was emailed in Spanish on 2026-12-04 to sign up with Google and skip the phone step; verify them by hand when they appear (status filter "No phone yet").
 - **Admin status filter by phone (2026-12-04):** Members tab status dropdown now has Any / Active / Suspended / 📱 Phone verified / ✋ Verified by hand (verified, no number) / ⚠️ No phone yet, each with its count (`STATUS` in `app/admin/page.js`). Checked: build, the page locally with made-up members.
 - **Classes page fixes (2026-12-04), owner-approved samples:** the nav link `common.exploreShort` is now 수업 / Classes / Clases / Kurse / Aulas / Cours / Lezioni (page title unchanged). Bug fixed: the language chips on the Student requests tab showed class counts (Spanish 0 with a Spanish request open); `app/classes/ClassesBrowseClient.js` now loads all open requests once (`GET /api/class-requests`) and counts what the open tab lists; the Writing feedback tab shows no counts. Red dot on the Classes / Student requests tabs when something was created since that tab was last opened in this browser (`localStorage` `seenClassesAt` / `seenRequestsAt`; first visit = anything there); opening the tab clears it. Not on the top-bar link. Checked: build, the page locally with made-up data.
