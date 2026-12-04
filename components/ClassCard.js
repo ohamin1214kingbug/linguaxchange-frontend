@@ -1,5 +1,6 @@
 'use client'
 import { useLanguage } from '../lib/i18n/LanguageContext'
+import MemberPhoto from './MemberPhoto'
 import { levelLabel, FLAGS } from '../lib/languages'
 import { asUtcDate } from '../lib/timezone'
 import { getLocale } from '../lib/i18n/locale'
@@ -73,11 +74,7 @@ export default function ClassCard({
 
           {person !== undefined ? <div className="mt-3">{person}</div> : cls.teacher && (
             <a href={`/teachers/${cls.teacher.id}`} className="inline-flex items-center gap-2.5 mt-3 group">
-              <span className="w-12 h-12 rounded-full border-2 border-navy bg-brand-yellow/30 overflow-hidden flex items-center justify-center font-display font-extrabold text-navy text-lg shrink-0">
-                {cls.teacher.photo_url
-                  ? <img src={cls.teacher.photo_url} alt="" className="w-full h-full object-cover"/>
-                  : (cls.teacher.first_name || '?')[0]}
-              </span>
+              <MemberPhoto user={cls.teacher} size="w-20 h-20 text-2xl rounded-2xl"/>
               <span className="font-bold text-navy text-sm group-hover:text-brand-red transition-colors">{cls.teacher.first_name} {cls.teacher.last_name}</span>
             </a>
           )}

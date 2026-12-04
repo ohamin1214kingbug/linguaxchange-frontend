@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import MemberPhoto from './MemberPhoto'
 import { useLanguage } from '../lib/i18n/LanguageContext'
 import { languageOptions, levelLabel, teachList } from '../lib/languages'
 import { userCode } from '../lib/userCode'
@@ -120,10 +121,8 @@ export default function TandemByLanguage() {
       <div className="space-y-3 mt-4">
         {shown.map(m => (
           <div key={m.id} className={CARD}>
-            <div className="flex items-center gap-3">
-              <span className="w-12 h-12 rounded-full border-2 border-navy bg-brand-yellow/30 overflow-hidden flex items-center justify-center font-display font-extrabold text-navy text-lg shrink-0">
-                {m.photo_url ? <img src={m.photo_url} alt="" className="w-full h-full object-cover"/> : (m.first_name || '?')[0]}
-              </span>
+            <div className="flex gap-4">
+              <MemberPhoto user={m}/>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <a href={`/teachers/${m.id}`} className="font-display font-extrabold text-navy text-lg hover:text-brand-red">{m.first_name}</a>
@@ -137,8 +136,6 @@ export default function TandemByLanguage() {
                   {t('tandem.teaches')} {teachList(m).map(name).join(', ')}
                   {learnList(m).length > 0 && <> · {t('tandem.learns')} {learnList(m).map(c => `${name(c)}${m.learn_details?.[c]?.level ? ` ${levelLabel(c, m.learn_details[c].level, t)}` : ''}`).join(', ')}</>}
                 </p>
-              </div>
-            </div>
             <InterestChips interests={m.interests} mine={data.my_interests} />
             {m.live ? (
               <Link href="/tandem" className={`${BUTTON} mt-3`}>🤝 {t('people.inTandem')}</Link>
@@ -159,6 +156,8 @@ export default function TandemByLanguage() {
             ) : (
               <button onClick={() => { setAsking(m); setHello(''); setError('') }} className={`${m.perfect ? PRIMARY : BUTTON} mt-3`}>👋 {t('people.sayHello')}</button>
             )}
+              </div>
+            </div>
           </div>
         ))}
       </div>

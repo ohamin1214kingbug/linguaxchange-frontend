@@ -46,12 +46,12 @@ function notificationHref(n) {
 // Tailwind's scanner needs literal class strings, not interpolated ones —
 // hence the two full variants rather than a templated `w-${size}`.
 function Avatar({ user, size = 'sm' }) {
-  const sizeClass = size === 'md' ? 'w-9 h-9 flex-shrink-0' : 'w-8 h-8 flex-shrink-0'
+  const sizeClass = size === 'md' ? 'w-12 h-12 flex-shrink-0' : 'w-10 h-10 flex-shrink-0'
   return user.photo_url ? (
     <img src={user.photo_url} alt={user.first_name}
-      className={`${sizeClass} rounded-full object-cover border-2 border-navy`} />
+      className={`${sizeClass} rounded-xl object-cover border-2 border-navy`} />
   ) : (
-    <div className={`${sizeClass} bg-brand-red rounded-full flex items-center justify-center text-white font-display font-bold text-sm border-2 border-navy`}>
+    <div className={`${sizeClass} bg-brand-red rounded-xl flex items-center justify-center text-white font-display font-bold text-sm border-2 border-navy`}>
       {user.first_name?.[0]?.toUpperCase()}
     </div>
   )

@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import Avatar from '../../components/MemberPhoto'
 import Navbar from '../../components/Navbar'
 import { SwitchButton, setTandemOpen } from '../../components/TandemSwitch'
 import { useLanguage } from '../../lib/i18n/LanguageContext'
@@ -28,13 +29,7 @@ async function post(url, body) {
   } catch { return { ok: false, error: 'tandem.failed' } }
 }
 
-function Avatar({ user, size = 'w-14 h-14 text-xl' }) {
-  return (
-    <span className={`${size} rounded-full border-2 border-navy bg-brand-yellow/30 overflow-hidden flex items-center justify-center font-display font-extrabold text-navy shrink-0`}>
-      {user?.photo_url ? <img src={user.photo_url} alt="" className="w-full h-full object-cover"/> : (user?.first_name || '?')[0]}
-    </span>
-  )
-}
+const SMALL_PHOTO = 'w-20 h-20 text-2xl rounded-2xl'
 
 // Tandem (backend routes/tandems.js and routes/tandemGroups.js). Two tabs:
 // 1-to-1 partners (opt-in list, hello, temporary chat) and groups (a free
@@ -203,7 +198,7 @@ function Partners({ t, lang, router }) {
           {incoming.map(x => (
             <div key={x.id} className={CARD}>
               <div className="flex items-center gap-3">
-                <Avatar user={x.other}/>
+                <Avatar user={x.other} size={SMALL_PHOTO}/>
                 <div className="min-w-0">
                   <a href={`/teachers/${x.other.id}`} className="font-display font-extrabold text-navy text-lg hover:text-brand-red">{t('tandem.wantsTandem', { name: x.other.first_name })}</a>
                   <p className="text-navy/65 text-xs">{teachList(x.other).map(lang).join(', ')} ⇄ {learnList(x.other).map(lang).join(', ')}</p>
@@ -224,7 +219,7 @@ function Partners({ t, lang, router }) {
           <h2 className="font-display font-extrabold text-xl text-navy">💬 {t('tandem.partners')}</h2>
           {partners.map(x => (
             <Link key={x.id} href={`/tandem/${x.id}`} className={`${CARD} flex items-center gap-3 hover:bg-cream transition-colors`}>
-              <Avatar user={x.other}/>
+              <Avatar user={x.other} size={SMALL_PHOTO}/>
               <span className="min-w-0 flex-1">
                 <span className="block font-display font-extrabold text-navy text-lg">{x.other.first_name}</span>
                 <span className="block text-navy/65 text-xs">
@@ -273,7 +268,7 @@ function Partners({ t, lang, router }) {
           </div>
         ) : data.matches.map(m => (
           <div key={m.id} className={CARD}>
-            <div className="flex items-center gap-3">
+            <div className="flex gap-4">
               <Avatar user={m}/>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -287,8 +282,6 @@ function Partners({ t, lang, router }) {
                   {learnList(m).length > 0 && <> · {t('tandem.learns')} {learnList(m).map(c => `${lang(c)}${m.learn_details?.[c]?.level ? ` ${levelLabel(c, m.learn_details[c].level, t)}` : ''}`).join(', ')}</>}
                   {m.sharedTimes > 0 && <> · 🕒 {t('tandem.sharedTimes')}</>}
                 </p>
-              </div>
-            </div>
             <InterestChips interests={m.interests} mine={data.my_interests} />
             {asking?.id === m.id ? (
               <form className="mt-3 space-y-2" onSubmit={e => { e.preventDefault(); sendHello() }}>
@@ -306,6 +299,8 @@ function Partners({ t, lang, router }) {
                 👋 {t(m.perfect ? 'tandem.ask' : 'tandem.askAnyway')}
               </button>
             )}
+              </div>
+            </div>
           </div>
         ))}
       </section>
@@ -422,7 +417,7 @@ function Groups({ t, lang }) {
                     <p className="text-[11px] font-bold text-navy">{t('tandem.speakers', { lang: lang(code), n: people.length, max: g.half })}</p>
                     <span className="flex gap-1 mt-1.5">
                       {Array.from({ length: g.half }, (_, i) => people[i]
-                        ? <Avatar key={i} user={people[i]} size="w-6 h-6 text-[10px]"/>
+                        ? <Avatar key={i} user={people[i]} size="w-6 h-6 text-[10px] rounded-full"/>
                         : <span key={i} className="w-6 h-6 rounded-full border-2 border-dashed border-navy/40 bg-white"/>)}
                     </span>
                   </div>
