@@ -336,9 +336,9 @@ export default function TeacherProfile() {
           <div className="flex items-start gap-6">
             {teacher.photo_url ? (
               <img src={teacher.photo_url} alt={teacher.first_name}
-                className="w-24 h-24 rounded-full object-cover border-2 border-navy flex-shrink-0"/>
+                className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-2 border-navy flex-shrink-0"/>
             ) : (
-              <div className="w-24 h-24 flex-shrink-0 rounded-full bg-brand-red flex items-center justify-center text-4xl text-white font-display font-bold flex-shrink-0 border-2 border-navy">
+              <div className="w-28 h-28 sm:w-36 sm:h-36 flex-shrink-0 rounded-2xl bg-brand-red flex items-center justify-center text-5xl text-white font-display font-bold flex-shrink-0 border-2 border-navy">
                 {teacher.first_name?.[0]?.toUpperCase()}
               </div>
             )}

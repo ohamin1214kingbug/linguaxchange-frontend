@@ -23,8 +23,8 @@ const INPUT = 'w-full border-2 border-navy/20 rounded-xl px-4 py-2.5 focus:borde
 
 function Avatar({ src, name, size }) {
   return src
-    ? <img src={src} alt="" className={`${size} shrink-0 rounded-full object-cover border-2 border-navy`}/>
-    : <div className={`${size} shrink-0 rounded-full bg-brand-red flex items-center justify-center text-white font-display font-bold border-2 border-navy`}>
+    ? <img src={src} alt="" className={`${size} shrink-0 rounded-2xl object-cover border-2 border-navy`}/>
+    : <div className={`${size} shrink-0 rounded-2xl bg-brand-red flex items-center justify-center text-white font-display font-bold border-2 border-navy`}>
         {name?.[0]?.toUpperCase() || '?'}
       </div>
 }
@@ -68,7 +68,7 @@ function PublicPreview({ form, profile, langs, nextClass, rating, t }) {
   return (
     <div className={`${profileColorClass(profile.profile_color)} rounded-2xl border-2 border-navy ${STICKER} p-5`}>
       <div className="flex items-center gap-3">
-        <Avatar src={form.photo_url} name={form.first_name} size="w-14 h-14 text-2xl"/>
+        <Avatar src={form.photo_url} name={form.first_name} size="w-20 h-20 text-3xl"/>
         <div className="min-w-0">
           <p className="font-display font-extrabold text-xl text-navy leading-tight break-words">{form.first_name} {form.last_name}</p>
           <p className="text-navy/65 text-sm">{[form.nationality, rating && `★ ${rating.avg} (${rating.count})`].filter(Boolean).join(' · ')}</p>
@@ -356,7 +356,7 @@ export default function ProfilePage() {
             the same colour on the public teacher page. */}
         <div className={`${profileColorClass(profile.profile_color)} rounded-2xl border-2 border-navy ${STICKER} p-5 sm:p-6 mb-6 flex items-start gap-4 sm:gap-6`}>
           <label className="shrink-0 text-center cursor-pointer group">
-            <Avatar src={form.photo_url} name={form.first_name} size="w-16 h-16 sm:w-24 sm:h-24 text-3xl sm:text-4xl"/>
+            <Avatar src={form.photo_url} name={form.first_name} size="w-24 h-24 sm:w-36 sm:h-36 text-4xl sm:text-5xl"/>
             <span className="block text-navy text-xs font-bold mt-2 underline decoration-2 underline-offset-2">
               {uploading ? t('profile.uploading') : t('profile.changePhoto')}
             </span>
